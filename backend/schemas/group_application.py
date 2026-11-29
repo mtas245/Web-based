@@ -12,6 +12,7 @@ class GroupApplicationRead(BaseModel):
     id: int
     group_id: int
     teacher_id: int
+    teacher_name: str
     status: GroupApplicationStatus
     created_at: datetime
     unit_ids: list[int]
