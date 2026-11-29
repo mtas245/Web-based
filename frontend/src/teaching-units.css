@@ -67,3 +67,16 @@
   .teaching-offer-actions button { width: 100%; }
   .teaching-offer-admin .teaching-offer-card { padding: 13px; }
 }
+
+/* Lesson-level placement feedback: always show the actual unit state. */
+.teaching-group-progress { margin: 6px 0 !important; color: #4c4793 !important; font-weight: 700; }
+.teaching-status-list { list-style-position: outside; }
+.teaching-status-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.teaching-status-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.teaching-status-list .status { flex: none; white-space: nowrap; font-size: .73rem; }
+.teaching-existing-offer { display: grid; justify-items: start; gap: 9px; }
+.teaching-existing-offer p { margin: 0; }
+.teaching-offered-units { margin: 0 0 5px; padding-left: 22px; color: #53617b; font-size: .82rem; }
+@media (max-width: 520px) {
+  .teaching-status-list li { align-items: flex-start; flex-direction: column; gap: 6px; }
+}
