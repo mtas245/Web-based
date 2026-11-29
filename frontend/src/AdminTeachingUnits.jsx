@@ -9,6 +9,7 @@ function lessonSummary(unit, nameOf) {
 
 export default function AdminTeachingUnits({ token, grades, subjects }) {
   const [groups, setGroups] = useState([])
+  const [groupApplications, setGroupApplications] = useState([])
   const [showCreate, setShowCreate] = useState(false)
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
@@ -19,15 +20,25 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
   const [loading, setLoading] = useState(true)
 
   async function reload() {
-    const response = await apiRequest('/assignment-groups/', { token })
+    const [response, applications] = await Promise.all([
+      apiRequest('/assignment-groups/', { token }),
+      apiRequest('/assignment-groups/applications/school', { token }),
+    ])
     setGroups(response)
+    setGroupApplications(applications)
     return response
   }
 
   useEffect(() => {
     let active = true
-    apiRequest('/assignment-groups/', { token })
-      .then((result) => { if (active) setGroups(result) })
+    Promise.all([
+      apiRequest('/assignment-groups/', { token }),
+      apiRequest('/assignment-groups/applications/school', { token }),
+    ]).then(([result, applications]) => {
+      if (!active) return
+      setGroups(result)
+      setGroupApplications(applications)
+    })
       .catch((err) => { if (active) setError(err.message) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -166,6 +177,16 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
           </div>
         </div>
         <ol className="teaching-unit-list">{group.units.map((unit) => <li key={unit.id}>{lessonSummary(unit, subjectName)}</li>)}</ol>
+        <div className="teaching-group-applications"><h4>Teilbewerbungen · {groupApplications.filter((app) => app.group_id === group.id).length}</h4>
+          {groupApplications.filter((app) => app.group_id === group.id).map((app) => <div key={app.id} className="teaching-group-app-entry">
+            <strong>Lehrperson #{app.teacher_id}</strong> · {app.unit_ids.length} Lektion(en) · {app.status === 'pending' ? 'Ausstehend' : app.status}
+            <ul>{app.unit_ids.map((unitId) => {
+              const unit = group.units.find((item) => item.id === unitId)
+              return <li key={unitId}>{unit ? lessonSummary(unit, subjectName) : 'Lektion #' + unitId}</li>
+            })}</ul>
+          </div>)}
+          {!groupApplications.some((app) => app.group_id === group.id) && <p className="muted">Noch keine Teilbewerbungen.</p>}
+        </div>
       </article>)}</div>
         : <div className="empty">Noch keine Unterrichtsgruppen erfasst.</div>}
   </section>
