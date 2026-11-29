@@ -5,11 +5,11 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 
 from models.user import User, Role
-from models.subject import Subject
+from models.subject import Subject, UserSubject
 from models.verification import (
     AccountStatus, QualificationStatus, TeacherType, TeacherVerification,
     UserAccountState, VerificationReview, VerificationStatus,
-    VerifiedQualification,
+    VerifiedQualification, TeacherOnboarding,
 )
 from services import document_service
 
@@ -43,6 +43,8 @@ def scopes_for(db: Session, user_id: int) -> list[VerifiedQualification]:
 def serialize(db: Session, teacher: User) -> dict:
     verification = db.get(TeacherVerification, teacher.id)
     state = db.get(UserAccountState, teacher.id)
+    education = db.get(TeacherOnboarding, teacher.id)
+    preferences = db.exec(select(UserSubject.subject_id).where(UserSubject.user_id == teacher.id)).all()
     return {
         "teacher_id": teacher.id,
         "teacher_type": verification.teacher_type if verification else None,
@@ -52,6 +54,14 @@ def serialize(db: Session, teacher: User) -> dict:
         "submitted_at": verification.submitted_at if verification else None,
         "reviewed_at": verification.reviewed_at if verification else None,
         "document_ids": document_service.document_ids(teacher),
+        "education": {
+            "institution": education.institution,
+            "program_name": education.program_name,
+            "study_semester": education.study_semester,
+            "years_experience": education.years_experience,
+            "teaching_notes": education.teaching_notes,
+        } if education else None,
+        "preferred_subject_ids": preferences,
         "verified_scopes": [
             {"subject_id": entry.subject_id, "school_level": entry.school_level}
             for entry in scopes_for(db, teacher.id)
