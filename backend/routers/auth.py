@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlmodel import Session
+from sqlmodel import Session, select
 from typing import List, Optional
 
 from database import get_db
@@ -9,6 +9,8 @@ from core.dependencies import get_current_user
 from models.user import User, Role
 from services import document_service
 from models.school import School
+from models.subject import Subject
+from models.verification import TeacherType, TeacherVerification, VerificationStatus, TeacherOnboarding
 from schemas.auth import RegisterRequest, RegisterResponse, TokenResponse, ChangePasswordRequest
 from services.auth_service import register_user, authenticate_user, change_password
 
@@ -123,4 +125,104 @@ def get_qualification_document(
         filename="qualification-document" + path.suffix,
         content_disposition_type="attachment",
         headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.get("/registration-subjects", response_model=List[dict])
+def registration_subjects(db: Session = Depends(get_db)):
+    """Read-only public subject catalog for the sign-up wizard."""
+    return [
+        {"id": subject.id, "name": subject.name, "level": subject.level, "grades": subject.grades}
+        for subject in db.exec(select(Subject).order_by(Subject.name)).all()
+    ]
+
+
+@router.post("/register-guided", response_model=RegisterResponse, status_code=201)
+async def register_guided(
+    full_name: str = Form(...),
+    email: str = Form(...),
+    phone: str = Form(...),
+    password: str = Form(...),
+    teacher_type: TeacherType = Form(...),
+    institution: str = Form(...),
+    program_name: str = Form(...),
+    study_semester: Optional[int] = Form(default=None),
+    years_experience: int = Form(default=0),
+    teaching_notes: Optional[str] = Form(default=None),
+    subjects: str = Form(...),
+    documents: List[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+):
+    """Create an account and submit evidence for review as one atomic operation.
+
+    Chosen subjects describe preferences, never reviewer-approved qualifications.
+    """
+    if not full_name.strip() or not institution.strip() or not program_name.strip():
+        raise HTTPException(422, detail="Name, institution and program are required")
+    if not phone.strip():
+        raise HTTPException(422, detail="Phone number is required")
+    if len(password) < 8 or len(password.encode("utf-8")) > 72:
+        raise HTTPException(422, detail="Password must be 8-72 UTF-8 bytes")
+    if not 0 <= years_experience <= 60:
+        raise HTTPException(422, detail="Invalid years of experience")
+    if len(institution) > 160 or len(program_name) > 160 or len(full_name) > 160:
+        raise HTTPException(422, detail="Education fields are too long")
+    if teaching_notes and len(teaching_notes) > 1000:
+        raise HTTPException(422, detail="Teaching notes are too long")
+    if teacher_type == TeacherType.STUDENT:
+        if study_semester is None or not 1 <= study_semester <= 14:
+            raise HTTPException(422, detail="Student semester must be between 1 and 14")
+    elif study_semester is not None:
+        raise HTTPException(422, detail="Semester applies only to students")
+
+    parts = [part.strip() for part in subjects.split(",")]
+    if not parts or any(not part.isdecimal() for part in parts):
+        raise HTTPException(422, detail="Choose valid teaching subjects")
+    subject_ids = [int(part) for part in parts]
+    if len(subject_ids) > 40 or len(subject_ids) != len(set(subject_ids)):
+        raise HTTPException(422, detail="Invalid or duplicate subject preferences")
+    for subject_id in subject_ids:
+        if db.get(Subject, subject_id) is None:
+            raise HTTPException(422, detail="Unknown teaching subject")
+
+    if not documents or not any(item.filename for item in documents):
+        raise HTTPException(422, detail="At least one qualification document is required")
+    validated = await document_service.validate_documents(documents)
+    if not validated:
+        raise HTTPException(422, detail="At least one qualification document is required")
+
+    data = RegisterRequest(
+        full_name=full_name.strip(),
+        email=email.strip(),
+        phone=phone.strip(),
+        password=password,
+        subjects=subject_ids,
+    )
+    saved_ids: list[str] = []
+    try:
+        user = register_user(data, db, commit=False)
+        db.add(TeacherOnboarding(
+            user_id=user.id,
+            institution=institution.strip(),
+            program_name=program_name.strip(),
+            study_semester=study_semester,
+            years_experience=years_experience,
+            teaching_notes=teaching_notes.strip() if teaching_notes else None,
+        ))
+        db.add(TeacherVerification(
+            user_id=user.id, teacher_type=teacher_type,
+            status=VerificationStatus.PENDING_REVIEW,
+        ))
+        saved_ids = document_service.save_documents(validated)
+        user.documents_path = ",".join(saved_ids)
+        db.add(user)
+        db.commit()
+    except Exception:
+        db.rollback()
+        document_service.delete_documents(saved_ids)
+        raise
+    db.refresh(user)
+    return RegisterResponse(
+        id=user.id, email=user.email, is_approved=False,
+        message="Registration received; qualification verification is pending.",
     )
