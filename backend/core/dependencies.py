@@ -20,11 +20,12 @@ def get_current_user(
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    user_id: int = payload.get("sub")
-    if user_id is None:
+    subject = payload.get("sub")
+    # A signed token with a malformed subject must not turn into a server error.
+    if not isinstance(subject, str) or not subject.isdecimal():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
-    user = db.get(User, int(user_id))
+    user = db.get(User, int(subject))
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
     return user
