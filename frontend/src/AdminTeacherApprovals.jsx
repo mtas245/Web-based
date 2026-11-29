@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 import { validReview } from './verification-utils'
+import SubjectChoiceGrid from './SubjectChoiceGrid'
 import './verification.css'
 
 /** Platform-only verification review; no legacy boolean approval action. */
@@ -156,13 +157,12 @@ export default function AdminTeacherApprovals({ token, onPendingCountChange }) {
           <h4>Freigabeumfang</h4>
           <p className="muted">Nur die tatsächlich nachgewiesenen Fächer auswählen. Bei Nachbesserung oder Ablehnung werden keine Freigaben erteilt.</p>
           <div className="verification-subjects">
-            {subjects.filter((subject) => subject.level === 'kg' || subject.level === 'primary').map((subject) =>
-              <label key={subject.id}><input type="checkbox"
-                checked={checked.includes(subject.id + ':' + subject.level)}
-                onChange={() => toggle(subject)} disabled={busy} />
-                {subject.name} · {subject.level === 'kg' ? 'Kindergarten' : 'Primarstufe'}
-              </label>)}
+            <SubjectChoiceGrid subjects={subjects} selectedKeys={checked}
+              onToggle={toggle} disabled={busy} label="Freigabeumfang" />
           </div>
+          {checked.length > 0 && <p className="verification-selection-summary">
+            {checked.length} Fachfreigabe(n) ausgewählt. Bitte jede Auswahl anhand der Nachweise prüfen.
+          </p>}
           <label className="verification-review-reason">Prüfnotiz / Begründung
             <textarea rows="3" maxLength="1000" value={note} onChange={(event) => setNote(event.target.value)}
               placeholder="Bei Nachbesserung oder Ablehnung erforderlich" disabled={busy} />
