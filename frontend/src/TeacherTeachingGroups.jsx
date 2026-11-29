@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
+import { hasVerifiedLessonScope } from './teaching-unit-utils'
 import './teaching-units.css'
-
-function compatible(unit, scopes) {
-  const level = unit.grade_level.startsWith('KG') ? 'kg' : 'primary'
-  return scopes.some((scope) => scope.subject_id === unit.subject_id && scope.school_level === level)
-}
 
 function lessonLabel(unit, nameOf) {
   return `${unit.date} · ${unit.start_time.slice(0, 5)}–${unit.end_time.slice(0, 5)} · ${unit.grade_level} · ${nameOf(unit.subject_id)}`
@@ -109,7 +105,7 @@ export default function TeacherTeachingGroups({ token, subjects }) {
             </div>
             <div className="teaching-app-unit-list" role="group" aria-label={`Lektionen in ${group.title}`}>
               {group.units.map((unit) => {
-                const eligible = compatible(unit, scopes)
+                const eligible = hasVerifiedLessonScope(unit, scopes)
                 const previouslySelected = application?.unit_ids.includes(unit.id)
                 return <label key={unit.id} className={'teaching-app-unit ' + (!eligible ? 'ineligible' : '')}>
                   <input type="checkbox" checked={application ? Boolean(previouslySelected) : selected.includes(unit.id)}
