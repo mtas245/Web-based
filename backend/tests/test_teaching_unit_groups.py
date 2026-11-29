@@ -545,7 +545,7 @@ def test_same_lesson_cannot_be_allocated_to_two_teachers(groups_api):
     assert blocked.status_code == 409, blocked.text
     with Session(engine) as db:
         assert len(db.exec(select(TeachingUnitPlacement)).all()) == 1
-        assert db.get(GroupOffer, second_offer["id"]).status == OfferStatus.OFFERED
+        assert db.get(GroupOffer, second_offer["id"]).status == OfferStatus.CANCELLED
 
 
 def test_offer_migration_preserves_legacy_and_is_repeatable(tmp_path):
