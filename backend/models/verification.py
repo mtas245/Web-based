@@ -78,3 +78,14 @@ class VerificationReview(SQLModel, table=True):
     decision: VerificationStatus
     note: Optional[str] = None
     reviewed_at: datetime = Field(default_factory=utcnow)
+
+
+class TeacherOnboarding(SQLModel, table=True):
+    """Self-declared education and preferences; never treated as verified scopes."""
+    user_id: int = Field(primary_key=True, foreign_key="user.id")
+    institution: str
+    program_name: str
+    study_semester: Optional[int] = None
+    years_experience: int = Field(default=0)
+    teaching_notes: Optional[str] = None
+    updated_at: datetime = Field(default_factory=utcnow)
