@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { localISODate, validateTeachingUnitGroup } from './teaching-unit-utils.js'
+import { localISODate, validateTeachingUnitGroup, hasVerifiedLessonScope } from './teaching-unit-utils.js'
 
 const future = '2099-12-01'
 const a = () => ({
@@ -37,4 +37,13 @@ test('lesson group permits simultaneous teaching of different classes', () => {
   assert.equal(validateTeachingUnitGroup('Demo', [
     a(), { ...a(), grade_level: '4b' },
   ]), '')
+})
+
+
+test('partial applications: only explicitly verified subject and school level are selectable', () => {
+  const scopes = [{ subject_id: 3, school_level: 'primary' }]
+  assert.equal(hasVerifiedLessonScope({ grade_level: '3a', subject_id: 3 }, scopes), true)
+  assert.equal(hasVerifiedLessonScope({ grade_level: 'KG1', subject_id: 3 }, scopes), false)
+  assert.equal(hasVerifiedLessonScope({ grade_level: '3a', subject_id: 2 }, scopes), false)
+  assert.equal(hasVerifiedLessonScope({ grade_level: '3a', subject_id: 3 }, []), false)
 })
