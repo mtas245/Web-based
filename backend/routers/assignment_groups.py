@@ -7,6 +7,8 @@ from database import get_db
 from models.user import User
 from schemas.teaching_unit import AssignmentGroupCreate, AssignmentGroupRead
 from schemas.group_application import GroupApplicationCreate, GroupApplicationRead
+from schemas.group_offer import GroupOfferCreate, GroupOfferRead
+from services import group_offer_service
 from services import group_application_service
 from services import teaching_unit_service
 
@@ -53,6 +55,52 @@ def school_group_applications(
     db: Session = Depends(get_db),
 ):
     return group_application_service.school_applications(db, admin.school_id)
+
+
+@router.post("/applications/{application_id}/offer", response_model=GroupOfferRead, status_code=201)
+def offer_selected_lessons(
+    application_id: int,
+    payload: GroupOfferCreate,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return group_offer_service.create_offer(
+        db, admin.school_id, admin.id, application_id, payload.unit_ids, payload.note,
+    )
+
+
+@router.get("/offers/school", response_model=list[GroupOfferRead])
+def list_school_offers(
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return group_offer_service.offers_for_school(db, admin.school_id)
+
+
+@router.get("/offers/my", response_model=list[GroupOfferRead])
+def list_my_offers(
+    teacher: User = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    return group_offer_service.offers_for_teacher(db, teacher.id)
+
+
+@router.post("/offers/{offer_id}/accept", response_model=GroupOfferRead)
+def accept_offer(
+    offer_id: int,
+    teacher: User = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    return group_offer_service.respond_to_offer(db, teacher.id, offer_id, accept=True)
+
+
+@router.post("/offers/{offer_id}/decline", response_model=GroupOfferRead)
+def decline_offer(
+    offer_id: int,
+    teacher: User = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    return group_offer_service.respond_to_offer(db, teacher.id, offer_id, accept=False)
 
 
 @router.get("/{group_id}", response_model=AssignmentGroupRead)
