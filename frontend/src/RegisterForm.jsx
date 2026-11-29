@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 import { REGISTRATION_STEPS, checkRegistrationStep } from './registration-utils'
+import SubjectChoiceGrid from './SubjectChoiceGrid'
 import './onboarding.css'
 
 const INITIAL = {
@@ -157,10 +158,12 @@ export default function RegisterForm({ onBack }) {
             !subjects.length ? <p className="alert error">Noch keine Unterrichtsfächer vorhanden. Ein Schuladministrator muss zuerst den Fächerkatalog einrichten.</p> :
               <fieldset className="onboarding-subjects">
                 <legend>Gewünschte Fächer (mindestens eines)</legend>
-                {subjects.map((subject) => <label key={subject.id}>
-                  <input type="checkbox" checked={data.subject_ids.includes(subject.id)} onChange={() => toggleSubject(subject.id)} />
-                  <span>{subject.name} <small>· {subject.level === 'kg' ? 'Kindergarten' : 'Primarstufe'}</small></span>
-                </label>)}
+                <SubjectChoiceGrid subjects={subjects}
+                  selectedKeys={data.subject_ids.map((id) => {
+                    const subject = subjects.find((item) => item.id === id)
+                    return subject ? subject.id + ':' + subject.level : ''
+                  })}
+                  onToggle={(subject) => toggleSubject(subject.id)} />
               </fieldset>}
         <label>Bisherige Unterrichtserfahrung in Jahren
           <input type="number" min="0" max="60" step="1" value={data.years_experience} onChange={(e) => update('years_experience', e.target.value)} />
