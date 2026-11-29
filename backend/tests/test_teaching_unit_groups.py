@@ -13,7 +13,7 @@ from database import get_db
 from models.user import User, Role
 from models.school import School
 from models.subject import Subject
-from models.request import SubstituteRequest
+from models.request import SubstituteRequest, RequestStatus
 from models.application import Application, ApplicationStatus
 from models.group_application import GroupApplication, GroupApplicationUnit
 from models.group_offer import GroupOffer, GroupOfferUnit, TeachingUnitPlacement, OfferStatus
@@ -581,7 +581,7 @@ def test_offer_acceptance_rejects_legacy_confirmed_time_overlap(groups_api):
         admin = db.get(User, ids["a"])
         legacy = SubstituteRequest(
             date=group_unit.date, grade_level="3a", subject_id=ids["math"],
-            time_slot="08:00-08:45", status="filled", created_by=admin.id,
+            time_slot="08:00-08:45", status=RequestStatus.FILLED, created_by=admin.id,
             school_id=admin.school_id,
         )
         db.add(legacy)
