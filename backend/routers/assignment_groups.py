@@ -7,7 +7,7 @@ from database import get_db
 from models.user import User
 from schemas.teaching_unit import AssignmentGroupCreate, AssignmentGroupRead
 from schemas.group_application import GroupApplicationCreate, GroupApplicationRead
-from schemas.group_offer import GroupOfferCreate, GroupOfferRead
+from schemas.group_offer import GroupOfferCreate, GroupOfferRead, GroupOfferResponse
 from services import group_offer_service
 from services import group_application_service
 from services import teaching_unit_service
@@ -88,19 +88,27 @@ def list_my_offers(
 @router.post("/offers/{offer_id}/accept", response_model=GroupOfferRead)
 def accept_offer(
     offer_id: int,
+    payload: GroupOfferResponse | None = None,
     teacher: User = Depends(require_teacher),
     db: Session = Depends(get_db),
 ):
-    return group_offer_service.respond_to_offer(db, teacher.id, offer_id, accept=True)
+    return group_offer_service.respond_to_offer(
+        db, teacher.id, offer_id, accept=True,
+        expected_version=payload.expected_version if payload else None,
+    )
 
 
 @router.post("/offers/{offer_id}/decline", response_model=GroupOfferRead)
 def decline_offer(
     offer_id: int,
+    payload: GroupOfferResponse | None = None,
     teacher: User = Depends(require_teacher),
     db: Session = Depends(get_db),
 ):
-    return group_offer_service.respond_to_offer(db, teacher.id, offer_id, accept=False)
+    return group_offer_service.respond_to_offer(
+        db, teacher.id, offer_id, accept=False,
+        expected_version=payload.expected_version if payload else None,
+    )
 
 
 @router.post("/offers/{offer_id}/cancel", response_model=GroupOfferRead)
