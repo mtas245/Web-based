@@ -21,7 +21,7 @@ def generate_personal_number(db: Session) -> str:
             return number
 
 
-def register_user(data: RegisterRequest, db: Session) -> User:
+def register_user(data: RegisterRequest, db: Session, *, commit: bool = True) -> User:
     # Check email uniqueness
     existing = db.exec(select(User).where(User.email == data.email)).first()
     if existing:
@@ -42,14 +42,15 @@ def register_user(data: RegisterRequest, db: Session) -> User:
         is_approved=False,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
+    db.flush()
 
     # Attach selected subjects
     for subject_id in (data.subjects or []):
         link = UserSubject(user_id=user.id, subject_id=subject_id)
         db.add(link)
-    db.commit()
+    if commit:
+        db.commit()
+        db.refresh(user)
 
     return user
 
