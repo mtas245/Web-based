@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { apiRequest } from './api'
 import TeacherTeachingGroups from './TeacherTeachingGroups'
+import TeacherGroupOffers from './TeacherGroupOffers'
 
 function formatDate(value) {
   return new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
@@ -73,6 +74,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
       <div className="page-heading"><div><span className="eyebrow dark">LEHRPERSONENBEREICH</span><h1>Offene Stellvertretungen</h1><p className="muted">Finde passende Einsätze und bewirb dich direkt über EduSub.</p></div><button className="secondary" disabled={refreshing || busyId !== null} onClick={refresh}>↻ {refreshing ? 'Lädt …' : 'Aktualisieren'}</button></div>
       {error && <p className="alert error" role="alert">{error}</p>}
       {notice && <p className="alert success" role="status">{notice}</p>}
+      <TeacherGroupOffers token={token} subjects={subjects} />
       <TeacherTeachingGroups token={token} subjects={subjects} />
       <section className="table-card"><div className="card-heading"><div><h2>Verfügbare Anfragen <span className="teacher-count">{visibleRequests.length}</span></h2><p className="muted">Offene Anfragen aller teilnehmenden Schulen – direkt aus der API.</p></div><div className="teacher-filter-controls"><label className="teacher-filter">Schule<select aria-label="Nach Schule filtern" value={school} onChange={(event) => { setSchool(event.target.value); setPage(1) }}><option value="all">Alle Schulen</option>{schoolOptions.map(([id, name]) => <option key={id} value={String(id)}>{name}</option>)}</select></label><label className="teacher-filter">Klasse<select aria-label="Nach Klasse filtern" value={grade} onChange={(event) => { setGrade(event.target.value); setPage(1) }}><option value="all">Alle Klassen</option>{gradeOptions.map((level) => <option key={level} value={level}>{level}</option>)}</select></label></div></div>
       <div className="teacher-list">{pagedRequests.map((request) => <article className="teacher-request" key={request.id}><div className="teacher-request-info"><div className="teacher-school-name">{request.school_name || `Schule #${request.school_id}`}</div><div className="teacher-request-date">{formatDate(request.date)} <span className="grade">{request.grade_level}</span></div><h3>{subjectName(request.subject_id)}</h3><p className="muted">{request.time_slot || 'Zeit nach Vereinbarung'}{request.note ? ` · ${request.note}` : ''}</p></div><button className={appliedIds.has(request.id) ? 'secondary' : 'primary'} disabled={appliedIds.has(request.id) || busyId !== null} onClick={() => apply(request.id)}>{appliedIds.has(request.id) ? '✓ Beworben' : busyId === request.id ? 'Wird gesendet …' : 'Bewerben →'}</button></article>)}</div>
