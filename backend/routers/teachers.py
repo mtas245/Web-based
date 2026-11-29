@@ -6,7 +6,7 @@ from sqlmodel import Session
 from database import get_db
 from core.dependencies import require_platform_admin
 from models.user import User
-from services import profile_service
+from services import profile_service, document_service
 
 router = APIRouter(prefix="/teachers", tags=["teachers"])
 
@@ -74,6 +74,6 @@ def _serialize(u: User) -> dict:
         "is_approved": u.is_approved,
         "bio": u.bio,
         "profile_picture": u.profile_picture,
-        "documents_path": u.documents_path,
+        "document_ids": document_service.document_ids(u),
         "created_at": u.created_at.isoformat() if u.created_at else None,
     }
