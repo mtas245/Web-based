@@ -117,6 +117,18 @@ export default function AdminTeacherApprovals({ token, onPendingCountChange }) {
           <h3>{identity(selectedId)?.full_name || 'Lehrperson #' + selectedId}</h3>
           <p className="muted">{identity(selectedId)?.email || ''}</p>
           <p className="muted">Prüfstatus: {selected.verification_status}</p>
+          {selected.education && <div className="verification-education">
+            <h4>Ausbildungsangaben (Selbstauskunft)</h4>
+            <dl className="onboarding-review">
+              <div><dt>Institution</dt><dd>{selected.education.institution}</dd></div>
+              <div><dt>Abschluss / Studiengang</dt><dd>{selected.education.program_name}</dd></div>
+              {selected.education.study_semester != null && <div><dt>Semester</dt><dd>{selected.education.study_semester}</dd></div>}
+              <div><dt>Erfahrung</dt><dd>{selected.education.years_experience} Jahre</dd></div>
+              <div><dt>Fachwünsche</dt><dd>{subjects.filter((subject) =>
+                selected.preferred_subject_ids?.includes(subject.id)).map((subject) => subject.name).join(', ') || 'Keine'}</dd></div>
+              {selected.education.teaching_notes && <div><dt>Weitere Angaben</dt><dd>{selected.education.teaching_notes}</dd></div>}
+            </dl>
+          </div>}
           <h4>Nachweise</h4>
           <ul className="verification-doc-list">
             {selected.document_ids.map((id, index) => <li key={id}>
