@@ -5,6 +5,7 @@ from sqlmodel import Session, select
 from database import get_db
 from core.security import decode_token
 from models.user import User, Role
+from models.verification import AccountStatus, UserAccountState
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
@@ -28,6 +29,9 @@ def get_current_user(
     user = db.get(User, int(subject))
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    account = db.get(UserAccountState, user.id)
+    if account is not None and account.status == AccountStatus.SUSPENDED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
     return user
 
 
