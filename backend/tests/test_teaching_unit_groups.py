@@ -794,3 +794,37 @@ def test_offer_history_migration_is_repeatable_and_preserves_first_offer(tmp_pat
                                   {"v": VERSION}).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM groupofferhistory")).scalar_one() == 0
     engine.dispose()
+
+
+def test_repeated_reoffers_keep_all_prior_decisions_in_order(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    first = make_offer(client, ids, app, [app["unit_ids"][0]]).json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{first['id']}/decline",
+        headers=token(ids["teacher"]),
+    ).status_code == 200
+    second_response = make_offer(client, ids, app, [app["unit_ids"][1]])
+    assert second_response.status_code == 201, second_response.text
+    second = second_response.json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{second['id']}/cancel",
+        headers=token(ids["a"]),
+    ).status_code == 200
+    third_response = make_offer(client, ids, app, [app["unit_ids"][0]])
+    assert third_response.status_code == 201, third_response.text
+    latest = third_response.json()
+    assert latest["version"] == 3
+    assert [entry["version"] for entry in latest["history"]] == [1, 2]
+    assert [entry["status"] for entry in latest["history"]] == ["declined", "cancelled"]
+    assert [entry["unit_ids"] for entry in latest["history"]] == [
+        [app["unit_ids"][0]], [app["unit_ids"][1]],
+    ]
+    mine = client.get("/api/v1/assignment-groups/offers/my", headers=token(ids["teacher"]))
+    assert mine.status_code == 200, mine.text
+    assert len(mine.json()[0]["history"]) == 2
+    with Session(engine) as db:
+        assert len(db.exec(select(GroupOfferHistory)).all()) == 2
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
