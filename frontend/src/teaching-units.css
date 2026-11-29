@@ -86,3 +86,12 @@
   .teaching-group-toolbar { width: 100%; }
   .teaching-group-toolbar button { flex: 1 1 100%; }
 }
+
+/* Readable history of previous offer rounds, shared by both roles. */
+.teaching-offer-history { min-width: 0; width: 100%; margin: 8px 0; padding: 11px 13px; border: 1px solid #e3e6f1; border-radius: 10px; background: #f8f9fd; }
+.teaching-offer-history summary { cursor: pointer; color: #5749a8; font-size: .82rem; font-weight: 750; }
+.teaching-offer-history summary:focus-visible { outline: 2px solid #6758c8; outline-offset: 3px; }
+.teaching-offer-history ol { margin: 12px 0 0; padding-left: 23px; display: grid; gap: 12px; }
+.teaching-offer-history ol > li { font-size: .8rem; color: #44516e; overflow-wrap: anywhere; }
+.teaching-offer-history ul { margin: 6px 0 0; padding-left: 17px; }
+.teaching-offer-history ul li { font-size: .77rem; color: #69748d; }
