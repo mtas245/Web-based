@@ -1,4 +1,4 @@
-"""Multi-lesson assignment APIs and submitted partial applications; offers follow later."""
+"""Multi-lesson assignment, application, and offer workflow endpoints."""
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
@@ -101,6 +101,16 @@ def decline_offer(
     db: Session = Depends(get_db),
 ):
     return group_offer_service.respond_to_offer(db, teacher.id, offer_id, accept=False)
+
+
+@router.post("/offers/{offer_id}/cancel", response_model=GroupOfferRead)
+def cancel_pending_offer(
+    offer_id: int,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """School only: retract an outstanding offer, never an accepted assignment."""
+    return group_offer_service.cancel_pending_offer(db, admin.school_id, offer_id)
 
 
 @router.get("/{group_id}", response_model=AssignmentGroupRead)
