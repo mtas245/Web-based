@@ -693,6 +693,7 @@ def test_declined_offer_can_be_replaced_preserving_old_version(groups_api):
     assert current["history"][0]["version"] == 1
     assert current["history"][0]["status"] == "declined"
     assert current["history"][0]["unit_ids"] == [first_id]
+    assert current["history"][0]["units"][0]["id"] == first_id
     with Session(engine) as db:
         assert len(db.exec(select(GroupOffer)).all()) == 1
         assert len(db.exec(select(GroupOfferHistory)).all()) == 1
