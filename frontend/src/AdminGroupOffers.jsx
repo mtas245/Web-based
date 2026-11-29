@@ -107,6 +107,9 @@ export default function AdminGroupOffers({ token, groups, applications }) {
                 <ol>{existing.history.map((item) => <li key={item.version}>
                   Version {item.version} · {label[item.status] || item.status} · {item.unit_ids.length} Lektion(en)
                   {item.note && <span> · {item.note}</span>}
+                  <ul>{(item.units || []).map((unit) => <li key={unit.id}>
+                    {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level}
+                  </li>)}</ul>
                 </li>)}</ol>
               </details>}
               {existing.status === 'offered' && <button type="button" className="secondary" disabled={busyId !== null}
