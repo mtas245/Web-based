@@ -8,6 +8,7 @@ from datetime import datetime
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy import text
 from sqlmodel import Session, select
 
 from models.group_application import GroupApplication, GroupApplicationUnit, GroupApplicationStatus
@@ -227,6 +228,47 @@ def respond_to_offer(db: Session, teacher_id: int, offer_id: int, accept: bool) 
         db.rollback()
         raise
 
+
+
+def cancel_pending_offer(db: Session, school_id: int, offer_id: int) -> GroupOfferRead:
+    """School administrator cancels only a not-yet-accepted offer.
+
+    Acquiring SQLite's writer lock before validating the state serializes this
+    operation with teacher acceptance and competing allocation transactions.
+    Accepted placements cannot be cancelled through this endpoint.
+    """
+    if school_id is None:
+        raise HTTPException(403, detail="School required")
+    try:
+        # No-op UPDATE still obtains the SQLite writer lock and causes the
+        # subsequent state read to observe the latest committed transition.
+        db.exec(
+            text("UPDATE groupoffer SET status = status WHERE id = :id"),
+            params={"id": offer_id},
+        )
+        db.expire_all()
+        offer = db.get(GroupOffer, offer_id)
+        if offer is None:
+            raise HTTPException(404, detail="Offer not found")
+        group = db.get(AssignmentGroup, offer.group_id)
+        if group is None or group.school_id != school_id:
+            raise HTTPException(404, detail="Offer not found")
+        if offer.status != OfferStatus.OFFERED:
+            raise HTTPException(409, detail="Only pending offers can be cancelled")
+        offer.status = OfferStatus.CANCELLED
+        offer.responded_at = datetime.utcnow()
+        db.add(offer)
+        db.commit()
+        return serialize(db, offer)
+    except HTTPException:
+        db.rollback()
+        raise
+    except OperationalError as exc:
+        db.rollback()
+        raise HTTPException(409, detail="Offer is being processed; please retry") from exc
+    except Exception:
+        db.rollback()
+        raise
 
 def offers_for_teacher(db: Session, teacher_id: int) -> list[GroupOfferRead]:
     offers = db.exec(
