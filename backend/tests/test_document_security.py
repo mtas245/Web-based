@@ -46,11 +46,12 @@ def document_api(tmp_path, monkeypatch):
             yield db
 
     app.dependency_overrides[get_db] = test_db
+    client = TestClient(app)
     try:
-        with TestClient(app) as client:
-            yield client, engine, tmp_path / "private", ids
+        yield client, engine, tmp_path / "private", ids
     finally:
         app.dependency_overrides.clear()
+        client.close()
         engine.dispose()
 
 
@@ -121,7 +122,7 @@ def test_invalid_documents_leave_no_account_or_file(document_api, file):
     assert response.status_code == 422, response.text
     with Session(engine) as db:
         assert db.exec(select(User).where(User.email == "rejected@example.test")).first() is None
-    assert not list(private_dir.glob("*")) if private_dir.exists() else True
+    assert not private_dir.exists() or not list(private_dir.iterdir())
 
 
 def test_oversized_document_rejected_without_persistence(document_api):
