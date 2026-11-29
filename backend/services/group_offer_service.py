@@ -18,6 +18,7 @@ from models.verification import TeacherVerification, VerificationStatus
 from models.request import SubstituteRequest
 from models.application import Application, ApplicationStatus
 from schemas.group_offer import GroupOfferRead
+from schemas.teaching_unit import TeachingUnitRead
 from services.verification_service import scopes_for
 
 
@@ -31,13 +32,16 @@ def _offer_units(db: Session, offer_id: int) -> list[int]:
 
 def serialize(db: Session, offer: GroupOffer) -> GroupOfferRead:
     teacher = db.get(User, offer.teacher_id)
+    unit_ids = _offer_units(db, offer.id)
+    units = [db.get(TeachingUnit, unit_id) for unit_id in unit_ids]
     return GroupOfferRead(
         id=offer.id, application_id=offer.application_id,
         group_id=offer.group_id, teacher_id=offer.teacher_id,
         teacher_name=teacher.full_name if teacher else "Unknown teacher",
         offered_by=offer.offered_by, status=offer.status, note=offer.note,
         created_at=offer.created_at, responded_at=offer.responded_at,
-        unit_ids=_offer_units(db, offer.id),
+        unit_ids=unit_ids,
+        units=[TeachingUnitRead.model_validate(unit, from_attributes=True) for unit in units if unit is not None],
     )
 
 
