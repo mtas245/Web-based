@@ -53,6 +53,9 @@ def serialize(db: Session, offer: GroupOffer) -> GroupOfferRead:
             version=item.version, status=item.status, offered_by=item.offered_by,
             note=item.note, created_at=item.created_at, responded_at=item.responded_at,
             unit_ids=json.loads(item.unit_ids_json),
+            units=[TeachingUnitRead.model_validate(unit, from_attributes=True)
+                   for unit_id in json.loads(item.unit_ids_json)
+                   if (unit := db.get(TeachingUnit, unit_id)) is not None],
         ) for item in previous],
     )
 
