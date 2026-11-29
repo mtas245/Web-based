@@ -61,10 +61,10 @@ def save_documents(validated: list[tuple[str, bytes]]) -> list[str]:
             destination = PRIVATE_DOCUMENT_DIR / identifier
             # Exclusive create prevents accidental overwrite.
             with destination.open("xb") as handle:
+                stored.append(identifier)
                 if os.name != "nt":
                     os.fchmod(handle.fileno(), 0o600)
                 handle.write(body)
-            stored.append(identifier)
     except Exception:
         delete_documents(stored)
         raise
