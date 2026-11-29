@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
-import { blankTeachingUnit, validateTeachingUnitGroup } from './teaching-unit-utils'
+import { blankTeachingUnit, validateTeachingUnitGroup, localISODate } from './teaching-unit-utils'
 import './teaching-units.css'
 
 function lessonSummary(unit, nameOf) {
@@ -91,7 +91,7 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
   }
 
   const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Fach #${id}`
-  const today = new Date().toLocaleDateString('en-CA')
+  const today = localISODate()
   return <section id="teaching-units" className="table-card teaching-groups" aria-label="Unterrichtsgruppen">
     <div className="card-heading">
       <div><h2>Unterrichtsgruppen <span className="teacher-count">{groups.length}</span></h2>
