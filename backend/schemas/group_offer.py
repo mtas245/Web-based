@@ -9,8 +9,7 @@ from schemas.teaching_unit import TeachingUnitRead
 
 
 class GroupOfferCreate(BaseModel):
-    unit_ids: list[int]
-    units: list[TeachingUnitRead] = Field(min_length=1, max_length=20)
+    unit_ids: list[int] = Field(min_length=1, max_length=20)
     note: Optional[str] = Field(default=None, max_length=1000)
 
 
@@ -26,3 +25,4 @@ class GroupOfferRead(BaseModel):
     created_at: datetime
     responded_at: Optional[datetime]
     unit_ids: list[int]
+    units: list[TeachingUnitRead]
