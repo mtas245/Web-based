@@ -27,6 +27,7 @@ class GroupOffer(SQLModel, table=True):
     teacher_id: int = Field(foreign_key="user.id", index=True)
     offered_by: int = Field(foreign_key="user.id")
     status: OfferStatus = Field(default=OfferStatus.OFFERED)
+    version: int = Field(default=1, ge=1)
     note: Optional[str] = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
     responded_at: Optional[datetime] = None
@@ -49,3 +50,22 @@ class TeachingUnitPlacement(SQLModel, table=True):
     offer_id: int = Field(foreign_key="groupoffer.id", index=True)
     teacher_id: int = Field(foreign_key="user.id", index=True)
     accepted_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class GroupOfferHistory(SQLModel, table=True):
+    """Immutable snapshot of a finished offer round before a new round starts.
+
+    These records are never updated. The current round stays in GroupOffer.
+    """
+    __table_args__ = (UniqueConstraint("offer_id", "version", name="uq_group_offer_history_version"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    offer_id: int = Field(foreign_key="groupoffer.id", index=True)
+    version: int
+    status: OfferStatus
+    offered_by: int = Field(foreign_key="user.id")
+    note: Optional[str] = None
+    created_at: datetime
+    responded_at: Optional[datetime] = None
+    unit_ids_json: str
+    archived_at: datetime = Field(default_factory=datetime.utcnow)
