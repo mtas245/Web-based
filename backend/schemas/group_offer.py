@@ -13,9 +13,25 @@ class GroupOfferCreate(BaseModel):
     note: Optional[str] = Field(default=None, max_length=1000)
 
 
+class GroupOfferResponse(BaseModel):
+    # Required from version 2 onward to prevent a stale page accepting a newer offer.
+    expected_version: Optional[int] = Field(default=None, ge=1)
+
+
+class GroupOfferHistoryRead(BaseModel):
+    version: int
+    status: OfferStatus
+    offered_by: int
+    note: Optional[str]
+    created_at: datetime
+    responded_at: Optional[datetime]
+    unit_ids: list[int]
+
+
 class GroupOfferRead(BaseModel):
     id: int
     application_id: int
+    version: int
     group_id: int
     teacher_id: int
     teacher_name: str
@@ -26,3 +42,4 @@ class GroupOfferRead(BaseModel):
     responded_at: Optional[datetime]
     unit_ids: list[int]
     units: list[TeachingUnitRead]
+    history: list[GroupOfferHistoryRead]
