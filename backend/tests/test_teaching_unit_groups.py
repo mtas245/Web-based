@@ -612,3 +612,55 @@ def test_only_offer_owner_can_accept_and_unauthenticated_is_rejected(groups_api)
     assert client.post(url, headers=token(ids["a"])).status_code == 403
     with Session(engine) as db:
         assert db.get(GroupOffer, offered["id"]).status == OfferStatus.OFFERED
+
+
+def test_school_can_cancel_unaccepted_offer_without_placing_lessons(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    application = apply_to_demo_group(client, engine, ids, group)
+    offer_response = make_offer(client, ids, application, [application["unit_ids"][0]])
+    assert offer_response.status_code == 201, offer_response.text
+    offer = offer_response.json()
+    cancel_url = f"/api/v1/assignment-groups/offers/{offer['id']}/cancel"
+    canceled = client.post(cancel_url, headers=token(ids["a"]))
+    assert canceled.status_code == 200, canceled.text
+    assert canceled.json()["status"] == "cancelled"
+    assert client.post(cancel_url, headers=token(ids["a"])).status_code == 409
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{offer['id']}/accept",
+        headers=token(ids["teacher"]),
+    ).status_code == 409
+    with Session(engine) as db:
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+        assert all(unit.status == "open" for unit in db.exec(select(TeachingUnit)).all())
+
+
+def test_cannot_cancel_foreign_or_accepted_offer(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    application = apply_to_demo_group(client, engine, ids, group)
+    offer_resp = make_offer(client, ids, application, [application["unit_ids"][0]])
+    assert offer_resp.status_code == 201, offer_resp.text
+    offer = offer_resp.json()
+    cancel_url = f"/api/v1/assignment-groups/offers/{offer['id']}/cancel"
+    assert client.post(cancel_url, headers=token(ids["b"])).status_code == 404
+    assert client.post(cancel_url, headers=token(ids["teacher"])).status_code == 403
+    assert client.post(cancel_url).status_code == 401
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{offer['id']}/accept",
+        headers=token(ids["teacher"]),
+    ).status_code == 200
+    assert client.post(cancel_url, headers=token(ids["a"])).status_code == 409
+    with Session(engine) as db:
+        assert db.get(GroupOffer, offer["id"]).status == OfferStatus.ACCEPTED
+        assert len(db.exec(select(TeachingUnitPlacement)).all()) == 1
+
+
+def test_offer_cancel_not_usable_for_foreign_school_even_if_offer_missing(groups_api):
+    client, _, ids = groups_api
+    assert client.post(
+        "/api/v1/assignment-groups/offers/999999/cancel",
+        headers=token(ids["a"]),
+    ).status_code == 404
