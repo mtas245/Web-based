@@ -109,10 +109,18 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
       <div><h2>Unterrichtsgruppen <span className="teacher-count">{groups.length}</span></h2>
         <p className="muted">Mehrere Lektionen gemeinsam ausschreiben. Einzelanfragen bleiben unverändert.</p>
       </div>
-      <button type="button" className="primary" disabled={busy}
-        onClick={() => { setShowCreate((value) => !value); setError(''); setNotice('') }}>
-        {showCreate ? 'Formular schliessen' : '＋ Unterrichtsgruppe'}
-      </button>
+      <div className="teaching-group-toolbar">
+        <button type="button" className="secondary" disabled={busy || loading}
+          onClick={async () => {
+            setBusy(true)
+            setError('')
+            try { await reload() } catch (err) { setError(err.message) } finally { setBusy(false) }
+          }}>↻ Gruppen aktualisieren</button>
+        <button type="button" className="primary" disabled={busy}
+          onClick={() => { setShowCreate((value) => !value); setError(''); setNotice('') }}>
+          {showCreate ? 'Formular schliessen' : '＋ Unterrichtsgruppe'}
+        </button>
+      </div>
     </div>
     {notice && <p role="status" className="alert success">{notice}</p>}
     {error && <p role="alert" className="alert error">{error}</p>}
