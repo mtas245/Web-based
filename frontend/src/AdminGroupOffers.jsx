@@ -97,20 +97,27 @@ export default function AdminGroupOffers({ token, groups, applications }) {
             {label[existing.status] || existing.status}
           </span>}
         </div>
-        {existing
-          ? <div className="teaching-existing-offer">
-              <p className="muted">Angebot #{existing.id} · {existing.unit_ids.length} angebotene Lektion(en). {existing.status === 'accepted' ? 'Die Lektionen sind verbindlich besetzt.' : 'Antwortstatus siehe oben.'}</p>
+        {existing && <div className="teaching-existing-offer">
+              <p className="muted">Angebot #{existing.id} · Version {existing.version} · {existing.unit_ids.length} angebotene Lektion(en). {existing.status === 'accepted' ? 'Die Lektionen sind verbindlich besetzt.' : 'Antwortstatus siehe oben.'}</p>
               <ul className="teaching-offered-units">{(existing.units || []).map((unit) => <li key={unit.id}>
                 {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level}
               </li>)}</ul>
+              {existing.history?.length > 0 && <details className="teaching-offer-history">
+                <summary>Frühere Angebotsversionen ({existing.history.length})</summary>
+                <ol>{existing.history.map((item) => <li key={item.version}>
+                  Version {item.version} · {label[item.status] || item.status} · {item.unit_ids.length} Lektion(en)
+                  {item.note && <span> · {item.note}</span>}
+                </li>)}</ol>
+              </details>}
               {existing.status === 'offered' && <button type="button" className="secondary" disabled={busyId !== null}
                 onClick={() => cancel(existing)}>
                 {busyId === existing.application_id ? 'Wird zurückgezogen …' : 'Offenes Angebot zurückziehen'}
               </button>}
-            </div>
-          : application.status === 'pending' && group?.status === 'open'
+            </div>}
+        {application.status === 'pending' && group?.status === 'open' &&
+            (!existing || existing.status === 'declined' || existing.status === 'cancelled')
             ? <>
-              <p className="muted">Wähle die Lektionen aus, die du tatsächlich anbieten möchtest:</p>
+              <p className="muted">{existing ? 'Neues Angebot nach Ablehnung oder Rücknahme: passende Lektionen erneut auswählen.' : 'Wähle die Lektionen aus, die du tatsächlich anbieten möchtest:'}</p>
               <div className="teaching-app-unit-list">
                 {application.unit_ids.map((id) => {
                   const unit = group.units.find((entry) => entry.id === id)
@@ -132,10 +139,10 @@ export default function AdminGroupOffers({ token, groups, applications }) {
               </label>
               <button className="primary" disabled={busyId !== null || !chosenFor(application).length}
                 onClick={() => create(application)}>
-                {busyId === application.id ? 'Wird gesendet …' : 'Teilangebot senden →'}
+                {busyId === application.id ? 'Wird gesendet …' : existing ? 'Erneutes Teilangebot senden →' : 'Teilangebot senden →'}
               </button>
             </>
-            : <p className="muted">Für diese Bewerbung kann aktuell kein Angebot erstellt werden.</p>}
+            : !existing && <p className="muted">Für diese Bewerbung kann aktuell kein Angebot erstellt werden.</p>}
       </article>
     })}
   </div>
