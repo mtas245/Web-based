@@ -13,8 +13,15 @@ def create_db_and_tables():
     import models.subject  # noqa: F401
     import models.request  # noqa: F401
     import models.application  # noqa: F401
+    import models.verification  # noqa: F401
+    from services.schema_migrations import apply_verification_v1, TABLES
 
-    SQLModel.metadata.create_all(engine)
+    # Create existing tables first, then apply a tracked, non-destructive v2 upgrade.
+    verification_tables = set(TABLES)
+    SQLModel.metadata.create_all(
+        engine, tables=[t for t in SQLModel.metadata.sorted_tables if t not in verification_tables]
+    )
+    apply_verification_v1(engine)
     # Backward-compatible migration for existing local SQLite installations.
     # SQLite ADD COLUMN cannot introduce a populated NOT NULL foreign key directly.
     with engine.begin() as connection:
