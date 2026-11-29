@@ -62,12 +62,8 @@ def authenticate_user(email: str, password: str, db: Session) -> TokenResponse:
             detail="Invalid email or password",
         )
 
-    if user.role == Role.TEACHER and not user.is_approved:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account is pending admin approval",
-        )
-
+    # Authentication proves identity, not permission to apply for assignments.
+    # require_teacher still rejects unapproved teachers for protected workflows.
     token = create_access_token({"sub": str(user.id), "role": user.role})
     return TokenResponse(access_token=token, role=user.role)
 
