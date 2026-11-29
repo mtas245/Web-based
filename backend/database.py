@@ -14,17 +14,20 @@ def create_db_and_tables():
     import models.request  # noqa: F401
     import models.application  # noqa: F401
     import models.verification  # noqa: F401
+    import models.teaching_unit  # noqa: F401
     from services.schema_migrations import apply_verification_v1, TABLES
     from services.onboarding_migrations import apply_onboarding_v1
     from models.verification import TeacherOnboarding
+    from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES as TEACHING_UNIT_TABLES
 
     # Create existing tables first, then apply a tracked, non-destructive v2 upgrade.
-    verification_tables = set(TABLES) | {TeacherOnboarding.__table__}
+    verification_tables = set(TABLES) | {TeacherOnboarding.__table__} | set(TEACHING_UNIT_TABLES)
     SQLModel.metadata.create_all(
         engine, tables=[t for t in SQLModel.metadata.sorted_tables if t not in verification_tables]
     )
     apply_verification_v1(engine)
     apply_onboarding_v1(engine)
+    apply_teaching_units_v1(engine)
     # Backward-compatible migration for existing local SQLite installations.
     # SQLite ADD COLUMN cannot introduce a populated NOT NULL foreign key directly.
     with engine.begin() as connection:
