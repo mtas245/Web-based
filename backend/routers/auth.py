@@ -1,21 +1,18 @@
-from fastapi import APIRouter, Depends, UploadFile, File, Form
+from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
+from fastapi.responses import FileResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlmodel import Session
 from typing import List, Optional
-import os, shutil
 
 from database import get_db
 from core.dependencies import get_current_user
-from models.user import User
+from models.user import User, Role
+from services import document_service
 from models.school import School
 from schemas.auth import RegisterRequest, RegisterResponse, TokenResponse, ChangePasswordRequest
 from services.auth_service import register_user, authenticate_user, change_password
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-UPLOAD_DIR = "uploads/documents"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
 
 @router.post("/login", response_model=TokenResponse)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
@@ -49,21 +46,21 @@ async def register(
         password=password,
         subjects=subject_ids,
     )
-    user = register_user(data, db)
-
-    # Save uploaded documents
-    saved_paths = []
-    for doc in documents:
-        if doc.filename:
-            dest = os.path.join(UPLOAD_DIR, f"{user.id}_{doc.filename}")
-            with open(dest, "wb") as f:
-                shutil.copyfileobj(doc.file, f)
-            saved_paths.append(dest)
-
-    if saved_paths:
-        user.documents_path = ",".join(saved_paths)
-        db.add(user)
+    # Reject oversized, invalid, or forged documents before creating an account.
+    validated = await document_service.validate_documents(documents)
+    saved_ids: list[str] = []
+    try:
+        user = register_user(data, db, commit=False)
+        saved_ids = document_service.save_documents(validated)
+        if saved_ids:
+            user.documents_path = ",".join(saved_ids)
+            db.add(user)
         db.commit()
+        db.refresh(user)
+    except Exception:
+        db.rollback()
+        document_service.delete_documents(saved_ids)
+        raise
 
     return RegisterResponse(
         id=user.id,
@@ -95,4 +92,35 @@ def get_me(current_user: User = Depends(get_current_user), db: Session = Depends
         "school_name": (school.name if current_user.school_id and (school := db.get(School, current_user.school_id)) else None),
         "is_approved": current_user.is_approved,
         "personal_number": current_user.personal_number,
+        "document_ids": document_service.document_ids(current_user) if current_user.role == Role.TEACHER else [],
     }
+
+
+@router.get("/documents/{teacher_id}/{document_id}")
+def get_qualification_document(
+    teacher_id: int,
+    document_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Only the owning teacher or a platform reviewer may read originals."""
+    if current_user.role != Role.PLATFORM_ADMIN and not (
+        current_user.role == Role.TEACHER and current_user.id == teacher_id
+    ):
+        raise HTTPException(status_code=403, detail="Document access denied")
+    teacher = db.get(User, teacher_id)
+    if teacher is None or teacher.role != Role.TEACHER:
+        raise HTTPException(status_code=404, detail="Document not found")
+    path = document_service.document_file(teacher, document_id)
+    media_type = {
+        ".pdf": "application/pdf",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+    }[path.suffix]
+    return FileResponse(
+        path=path,
+        media_type=media_type,
+        filename="qualification-document" + path.suffix,
+        content_disposition_type="attachment",
+        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"},
+    )
