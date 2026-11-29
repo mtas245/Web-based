@@ -26,6 +26,7 @@ class GroupOfferHistoryRead(BaseModel):
     created_at: datetime
     responded_at: Optional[datetime]
     unit_ids: list[int]
+    units: list[TeachingUnitRead]
 
 
 class GroupOfferRead(BaseModel):
