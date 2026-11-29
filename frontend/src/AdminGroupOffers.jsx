@@ -23,7 +23,9 @@ export default function AdminGroupOffers({ token, groups, applications }) {
   }, [token])
 
   function chosenFor(application) {
-    return selections[application.id] ?? application.unit_ids
+    const group = groups.find((item) => item.id === application.group_id)
+    const openIds = new Set(group?.units.filter((unit) => unit.status === 'open').map((unit) => unit.id) || [])
+    return (selections[application.id] ?? application.unit_ids).filter((id) => openIds.has(id))
   }
 
   function toggle(application, unitId) {
