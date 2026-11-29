@@ -179,7 +179,7 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
         <ol className="teaching-unit-list">{group.units.map((unit) => <li key={unit.id}>{lessonSummary(unit, subjectName)}</li>)}</ol>
         <div className="teaching-group-applications"><h4>Teilbewerbungen · {groupApplications.filter((app) => app.group_id === group.id).length}</h4>
           {groupApplications.filter((app) => app.group_id === group.id).map((app) => <div key={app.id} className="teaching-group-app-entry">
-            <strong>Lehrperson #{app.teacher_id}</strong> · {app.unit_ids.length} Lektion(en) · {app.status === 'pending' ? 'Ausstehend' : app.status}
+            <strong>{app.teacher_name || 'Lehrperson #' + app.teacher_id}</strong> · {app.unit_ids.length} Lektion(en) · {app.status === 'pending' ? 'Ausstehend' : app.status}
             <ul>{app.unit_ids.map((unitId) => {
               const unit = group.units.find((item) => item.id === unitId)
               return <li key={unitId}>{unit ? lessonSummary(unit, subjectName) : 'Lektion #' + unitId}</li>
