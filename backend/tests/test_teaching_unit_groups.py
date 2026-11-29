@@ -15,6 +15,8 @@ from models.school import School
 from models.subject import Subject
 from models.request import SubstituteRequest
 from models.application import Application
+from models.group_application import GroupApplication, GroupApplicationUnit
+from models.verification import TeacherVerification, VerifiedQualification, VerificationStatus
 from models.teaching_unit import AssignmentGroup, TeachingUnit
 from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES, VERSION
 
@@ -140,7 +142,8 @@ def test_unit_migration_preserves_existing_single_request_and_is_idempotent(tmp_
     from models.verification import TeacherOnboarding
     from services.schema_migrations import TABLES as VERIFICATION_TABLES
     engine = create_engine("sqlite:///" + str(tmp_path / "existing.db"))
-    excluded = set(TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__}
+    from services.group_application_migrations import TABLES as GROUP_APPLICATION_TABLES
+    excluded = set(TABLES) | set(VERIFICATION_TABLES) | set(GROUP_APPLICATION_TABLES) | {TeacherOnboarding.__table__}
     SQLModel.metadata.create_all(engine, tables=[
         table for table in SQLModel.metadata.sorted_tables if table not in excluded
     ])
@@ -168,4 +171,129 @@ def test_unit_migration_preserves_existing_single_request_and_is_idempotent(tmp_
         ), {"version": VERSION}).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM substituterequest")).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM teachingunit")).scalar_one() == 0
+    engine.dispose()
+
+
+def grant_scope(engine, ids, *, subjects=None, status=VerificationStatus.VERIFIED):
+    with Session(engine) as db:
+        db.add(TeacherVerification(user_id=ids["teacher"], status=status))
+        for subject_id, level in (subjects if subjects is not None else [(ids["math"], "primary")]):
+            db.add(VerifiedQualification(
+                teacher_id=ids["teacher"], subject_id=subject_id,
+                school_level=level, verified_by=ids["a"],
+            ))
+        db.commit()
+
+
+def create_demo_group(client, ids):
+    response = client.post("/api/v1/assignment-groups/", headers=token(ids["a"]),
+                           json=group_payload(ids))
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_partial_application_saves_only_selected_verified_lessons(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    chosen = [unit["id"] for unit in group["units"][:2]]
+    response = client.post(f"/api/v1/assignment-groups/{group['id']}/apply",
+                           json={"unit_ids": chosen}, headers=token(ids["teacher"]))
+    assert response.status_code == 201, response.text
+    assert response.json()["unit_ids"] == chosen
+    assert response.json()["status"] == "pending"
+    mine = client.get("/api/v1/assignment-groups/applications/my", headers=token(ids["teacher"]))
+    assert mine.status_code == 200, mine.text
+    assert mine.json()[0]["unit_ids"] == chosen
+    school = client.get("/api/v1/assignment-groups/applications/school", headers=token(ids["a"]))
+    assert school.status_code == 200, school.text
+    assert school.json()[0]["unit_ids"] == chosen
+    assert client.get("/api/v1/assignment-groups/applications/school",
+                      headers=token(ids["b"])).json() == []
+    with Session(engine) as db:
+        assert len(db.exec(select(GroupApplication)).all()) == 1
+        assert len(db.exec(select(GroupApplicationUnit)).all()) == 2
+        assert all(unit.status == "open" for unit in db.exec(select(TeachingUnit)).all())
+        assert db.exec(select(Application)).all() == []
+
+
+@pytest.mark.parametrize("choice", [
+    "empty", "duplicate", "unqualified", "foreign_group", "unknown_unit",
+])
+def test_invalid_partial_applications_are_atomic(groups_api, choice):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    other = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    first = group["units"][0]["id"]
+    choices = {
+        "empty": [],
+        "duplicate": [first, first],
+        "unqualified": [first, group["units"][2]["id"]],
+        "foreign_group": [first, other["units"][0]["id"]],
+        "unknown_unit": [first, 999999],
+    }
+    response = client.post(f"/api/v1/assignment-groups/{group['id']}/apply",
+                           json={"unit_ids": choices[choice]}, headers=token(ids["teacher"]))
+    assert response.status_code in (403, 422), response.text
+    with Session(engine) as db:
+        assert db.exec(select(GroupApplication)).all() == []
+        assert db.exec(select(GroupApplicationUnit)).all() == []
+
+
+def test_legacy_teacher_without_verified_scopes_cannot_apply_to_v2_group(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    response = client.post(f"/api/v1/assignment-groups/{group['id']}/apply",
+                           json={"unit_ids": [group["units"][0]["id"]]},
+                           headers=token(ids["teacher"]))
+    assert response.status_code == 403, response.text
+    with Session(engine) as db:
+        assert db.exec(select(GroupApplication)).all() == []
+
+
+def test_double_application_and_closed_group_rejected(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    url = f"/api/v1/assignment-groups/{group['id']}/apply"
+    chosen = {"unit_ids": [group["units"][0]["id"]]}
+    assert client.post(url, json=chosen, headers=token(ids["teacher"])).status_code == 201
+    duplicate = client.post(url, json=chosen, headers=token(ids["teacher"]))
+    assert duplicate.status_code == 409, duplicate.text
+    assert client.patch(f"/api/v1/assignment-groups/{group['id']}/close",
+                        headers=token(ids["a"])).status_code == 200
+    closed = client.post(url, json=chosen, headers=token(ids["teacher"]))
+    assert closed.status_code == 409, closed.text
+
+
+def test_application_requires_verified_status_and_teacher_role(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids, status=VerificationStatus.PENDING_REVIEW)
+    url = f"/api/v1/assignment-groups/{group['id']}/apply"
+    selected = {"unit_ids": [group["units"][0]["id"]]}
+    assert client.post(url, json=selected, headers=token(ids["teacher"])).status_code == 403
+    assert client.post(url, json=selected, headers=token(ids["a"])).status_code == 403
+    assert client.post(url, json=selected).status_code == 401
+
+
+def test_applications_migration_is_idempotent_and_preserves_existing_groups(tmp_path):
+    from services.group_application_migrations import (
+        apply_group_applications_v1, TABLES as APPLICATION_TABLES, VERSION as APP_VERSION,
+    )
+    from services.schema_migrations import TABLES as VERIFICATION_TABLES
+    from models.verification import TeacherOnboarding
+    engine = create_engine("sqlite:///" + str(tmp_path / "group-applications.db"))
+    excluded = set(APPLICATION_TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__}
+    SQLModel.metadata.create_all(engine, tables=[
+        table for table in SQLModel.metadata.sorted_tables if table not in excluded
+    ])
+    apply_group_applications_v1(engine)
+    apply_group_applications_v1(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=:version"
+        ), {"version": APP_VERSION}).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM groupapplication")).scalar_one() == 0
     engine.dispose()
