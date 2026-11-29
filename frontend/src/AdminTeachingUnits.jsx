@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
+import AdminGroupOffers from './AdminGroupOffers'
 import { blankTeachingUnit, validateTeachingUnitGroup, localISODate } from './teaching-unit-utils'
 import './teaching-units.css'
 
@@ -189,5 +190,6 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
         </div>
       </article>)}</div>
         : <div className="empty">Noch keine Unterrichtsgruppen erfasst.</div>}
+    <AdminGroupOffers token={token} groups={groups} applications={groupApplications} />
   </section>
 }
