@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { apiRequest, login } from './api'
 import { validateTimeRange } from './validation'
 import TeacherDashboard from './TeacherDashboard'
+import TeacherVerification from './TeacherVerification'
 import AdminApplications from './AdminApplications'
 import RegisterForm from './RegisterForm'
 import AdminTeacherApprovals from './AdminTeacherApprovals'
@@ -205,21 +206,13 @@ function App() {
 
   if (user.role === 'teacher') {
     if (!user.is_approved) {
-      return <main className="login-screen"><section className="login-card">
-        <div className="brand"><span className="brand-icon">E</span> EduSub</div>
-        <div className="pill">Registrierung in Prüfung</div>
-        <h1>Willkommen, {user.full_name}</h1>
-        <p className="muted">Dein Konto ist aktiv. Deine Qualifikationen wurden jedoch noch nicht freigegeben. Du kannst dich bereits anmelden, aber noch keine Stellvertretungsbewerbungen einreichen.</p>
-        <p className="muted">Sobald die Verifizierung abgeschlossen ist, werden die freigegebenen Funktionen verfügbar. Der Nachbesserungs- und Dokumentenbereich wird in einem nächsten Entwicklungsschritt ergänzt.</p>
-        <button className="secondary full" onClick={() => window.location.reload()}>Prüfstatus aktualisieren</button>
-        <button className="ghost back-login" onClick={signOut}>Abmelden</button>
-      </section></main>
+      return <TeacherVerification token={token} user={user} onLogout={signOut} />
     }
     return <TeacherDashboard token={token} user={user} subjects={subjects} initialRequests={teacherRequests} initialApplications={teacherApplications} onLogout={signOut} />
   }
 
   if (user.role === 'platform_admin') {
-    return <div className="app-shell"><main className="content"><header className="topbar"><div className="brand"><span className="brand-icon">E</span> EduSub</div><button className="ghost" onClick={signOut}>Abmelden ↗</button></header><div className="page-heading"><div><span className="eyebrow dark">PLATTFORMVERWALTUNG</span><h1>Lehrpersonen-Freigabe</h1><p className="muted">Konten werden zentral freigegeben. Schuladministratoren haben keinen Zugriff auf diese Daten.</p></div></div><AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} /></main></div>
+    return <div className="app-shell"><main className="content"><header className="topbar"><div className="brand"><span className="brand-icon">E</span> EduSub</div><button className="ghost" onClick={signOut}>Abmelden ↗</button></header><div className="page-heading"><div><span className="eyebrow dark">PLATTFORMVERWALTUNG</span><h1>Lehrpersonen-Freigabe</h1><p className="muted">Qualifikationen und Nachweise werden zentral geprüft. Schuladministratoren haben keinen Zugriff auf diese Daten.</p></div></div><AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} /></main></div>
   }
 
   return <div className="app-shell">
