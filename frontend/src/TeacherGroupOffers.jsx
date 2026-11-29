@@ -52,7 +52,7 @@ export default function TeacherGroupOffers({ token, subjects }) {
   }
 
   const getSubject = (id) => subjects.find((s) => s.id === id)?.name || `Fach #${id}`
-  const statusText = { offered: 'Offen – Antwort erforderlich', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Zurückgezogen' }
+  const statusText = { offered: 'Offen – Antwort erforderlich', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Nicht mehr verfügbar' }
   return <section className="table-card teacher-group-offers" aria-label="Meine Unterrichtsangebote">
     <div className="card-heading"><div>
       <h2>Meine Unterrichtsangebote <span className="teacher-count">{offers.length}</span></h2>
