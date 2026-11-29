@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 from models.group_application import GroupApplication, GroupApplicationUnit, GroupApplicationStatus
 from models.teaching_unit import AssignmentGroup, AssignmentGroupStatus, TeachingUnit, TeachingUnitStatus
 from models.verification import TeacherVerification, VerificationStatus
+from models.user import User
 from schemas.group_application import GroupApplicationRead
 from services.verification_service import scopes_for
 
@@ -22,9 +23,12 @@ def serialize(db: Session, application: GroupApplication) -> GroupApplicationRea
         .where(GroupApplicationUnit.application_id == application.id)
         .order_by(GroupApplicationUnit.id)
     ).all()
+    teacher = db.get(User, application.teacher_id)
     return GroupApplicationRead(
         id=application.id, group_id=application.group_id,
-        teacher_id=application.teacher_id, status=application.status,
+        teacher_id=application.teacher_id,
+        teacher_name=teacher.full_name if teacher else 'Unknown teacher',
+        status=application.status,
         created_at=application.created_at, unit_ids=unit_ids,
     )
 
