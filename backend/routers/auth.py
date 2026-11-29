@@ -10,7 +10,7 @@ from models.user import User, Role
 from services import document_service
 from models.school import School
 from models.subject import Subject
-from models.verification import TeacherType, TeacherVerification, VerificationStatus, TeacherOnboarding
+from models.verification import TeacherType, TeacherVerification, VerificationStatus, TeacherOnboarding, utcnow
 from schemas.auth import RegisterRequest, RegisterResponse, TokenResponse, ChangePasswordRequest
 from services.auth_service import register_user, authenticate_user, change_password
 
@@ -212,6 +212,7 @@ async def register_guided(
         db.add(TeacherVerification(
             user_id=user.id, teacher_type=teacher_type,
             status=VerificationStatus.PENDING_REVIEW,
+            submitted_at=utcnow(),
         ))
         saved_ids = document_service.save_documents(validated)
         user.documents_path = ",".join(saved_ids)
