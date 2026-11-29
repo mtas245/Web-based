@@ -193,15 +193,36 @@ def respond_to_offer(db: Session, teacher_id: int, offer_id: int, accept: bool, 
     offer = db.get(GroupOffer, offer_id)
     if offer is None or offer.teacher_id != teacher_id:
         raise HTTPException(404, detail="Offer not found")
-    if offer.status != OfferStatus.OFFERED:
-        raise HTTPException(409, detail="Offer already processed")
-    # First-version clients remain compatible; all reoffers require a version.
-    if (expected_version is None and offer.version > 1) or (
-        expected_version is not None and expected_version != offer.version
-    ):
-        raise HTTPException(409, detail="Offer version changed; refresh before responding")
+    try:
+        # Serialize responses with cancellations and reoffers *before* checking
+        # the revision. This prevents a stale request from approving a newer
+        # offer that reused the same offer ID.
+        db.execute(
+            text("UPDATE groupoffer SET status = status WHERE id = :id"),
+            {"id": offer_id},
+        )
+        db.expire_all()
+        offer = db.get(GroupOffer, offer_id)
+        if offer is None or offer.teacher_id != teacher_id:
+            raise HTTPException(404, detail="Offer not found")
+        if offer.status != OfferStatus.OFFERED:
+            raise HTTPException(409, detail="Offer already processed")
+        # First-version clients remain compatible; every reoffer requires
+        # an explicit revision, preventing stale pre-version clients.
+        if (expected_version is None and offer.version > 1) or (
+            expected_version is not None and expected_version != offer.version
+        ):
+            raise HTTPException(409, detail="Offer version changed; refresh before responding")
+    except HTTPException:
+        db.rollback()
+        raise
+    except OperationalError as exc:
+        db.rollback()
+        raise HTTPException(409, detail="Offer is being processed; refresh and retry") from exc
+
     group = db.get(AssignmentGroup, offer.group_id)
     if group is None or group.status != AssignmentGroupStatus.OPEN:
+        db.rollback()
         raise HTTPException(409, detail="Assignment group is no longer open")
 
     if not accept:
