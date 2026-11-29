@@ -194,6 +194,21 @@ def respond_to_offer(db: Session, teacher_id: int, offer_id: int, accept: bool) 
             raise HTTPException(409, detail="One of these lessons is already assigned")
         _assert_no_confirmed_overlap(db, teacher_id, units)
 
+        # Other still-open offers including an allocated unit become unusable.
+        # Cancel the whole competing offer rather than leaving a misleading
+        # accept button for a lesson that has already been filled.
+        competing = db.exec(
+            select(GroupOffer)
+            .join(GroupOfferUnit, GroupOfferUnit.offer_id == GroupOffer.id)
+            .where(GroupOfferUnit.unit_id.in_([unit.id for unit in units]))
+            .where(GroupOffer.id != offer.id)
+            .where(GroupOffer.status == OfferStatus.OFFERED)
+        ).all()
+        for other_offer in competing:
+            other_offer.status = OfferStatus.CANCELLED
+            other_offer.responded_at = datetime.utcnow()
+            db.add(other_offer)
+
         for unit in units:
             unit.status = TeachingUnitStatus.FILLED
             db.add(unit)
