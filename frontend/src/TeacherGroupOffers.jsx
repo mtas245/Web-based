@@ -77,10 +77,10 @@ export default function TeacherGroupOffers({ token, subjects }) {
             </div>
             {offer.note && <p className="muted">{offer.note}</p>}
             <ul>{offer.unit_ids.map((unitId) => {
-              const unit = group?.units.find((entry) => entry.id === unitId)
+              const unit = offer.units?.find((entry) => entry.id === unitId)
               return <li key={unitId}>{unit
                 ? `${unit.date} · ${unit.start_time.slice(0,5)}–${unit.end_time.slice(0,5)} · ${unit.grade_level} · ${getSubject(unit.subject_id)}`
-                : `Lektion #${unitId} (Details bei geschlossenen oder besetzten Lektionen nicht in der offenen Liste)`}
+                : `Lektion #${unitId}`}
               </li>
             })}</ul>
             {offer.status === 'offered' && <div className="teaching-offer-actions">
