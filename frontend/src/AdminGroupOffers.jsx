@@ -1,0 +1,116 @@
+import React, { useEffect, useState } from 'react'
+import { apiRequest } from './api'
+
+/** School admins can offer any nonempty subset of an existing application. */
+export default function AdminGroupOffers({ token, groups, applications }) {
+  const [offers, setOffers] = useState([])
+  const [selections, setSelections] = useState({})
+  const [notes, setNotes] = useState({})
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function reload() {
+    const result = await apiRequest('/assignment-groups/offers/school', { token })
+    setOffers(result)
+  }
+  useEffect(() => {
+    let active = true
+    apiRequest('/assignment-groups/offers/school', { token })
+      .then((result) => { if (active) setOffers(result) })
+      .catch((err) => { if (active) setError(err.message) })
+    return () => { active = false }
+  }, [token])
+
+  function chosenFor(application) {
+    return selections[application.id] ?? application.unit_ids
+  }
+
+  function toggle(application, unitId) {
+    const current = chosenFor(application)
+    setSelections((previous) => ({
+      ...previous,
+      [application.id]: current.includes(unitId)
+        ? current.filter((id) => id !== unitId) : [...current, unitId],
+    }))
+    setError('')
+  }
+
+  async function create(application) {
+    const unitIds = chosenFor(application)
+    if (!unitIds.length) { setError('Wähle mindestens eine Lektion für das Angebot aus.'); return }
+    if (!window.confirm('Verbindliches Angebot für diese Lektionen an die Lehrperson senden?')) return
+    setBusyId(application.id)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest(`/assignment-groups/applications/${application.id}/offer`, {
+        token, method: 'POST',
+        body: JSON.stringify({ unit_ids: unitIds, note: notes[application.id]?.trim() || null }),
+      })
+      await reload()
+      setNotice('Das Teilangebot wurde erstellt und ist für die Lehrperson sichtbar.')
+    } catch (err) { setError(err.message) }
+    finally { setBusyId(null) }
+  }
+
+  const label = { offered: 'Angeboten', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Zurückgezogen' }
+  return <div className="teaching-offer-admin">
+    <div className="teaching-unit-heading">
+      <h3>Teilangebote</h3>
+      <button type="button" className="secondary" disabled={busyId !== null}
+        onClick={async () => {
+          setError('')
+          try { await reload() } catch (err) { setError(err.message) }
+        }}>↻ Angebote aktualisieren</button>
+    </div>
+    {error && <p className="alert error" role="alert">{error}</p>}
+    {notice && <p className="alert success" role="status">{notice}</p>}
+    {!applications.length && <p className="muted">Noch keine Teilbewerbungen vorhanden.</p>}
+    {applications.map((application) => {
+      const existing = offers.find((offer) => offer.application_id === application.id)
+      const group = groups.find((item) => item.id === application.group_id)
+      return <article className="teaching-offer-card" key={application.id}>
+        <div className="teaching-group-item-header">
+          <div>
+            <h4>{application.teacher_name} · {group?.title || `Gruppe #${application.group_id}`}</h4>
+            <p className="muted">{application.unit_ids.length} beworbene Lektion(en)</p>
+          </div>
+          {existing && <span className={'status ' + (existing.status === 'accepted' ? 'filled' : 'open')}>
+            {label[existing.status] || existing.status}
+          </span>}
+        </div>
+        {existing
+          ? <p className="muted">Angebot #{existing.id} · {existing.unit_ids.length} angebotene Lektion(en). {existing.status === 'accepted' ? 'Die Lektionen sind verbindlich besetzt.' : 'Antwortstatus siehe oben.'}</p>
+          : application.status === 'pending' && group?.status === 'open'
+            ? <>
+              <p className="muted">Wähle die Lektionen aus, die du tatsächlich anbieten möchtest:</p>
+              <div className="teaching-app-unit-list">
+                {application.unit_ids.map((id) => {
+                  const unit = group.units.find((entry) => entry.id === id)
+                  const available = unit?.status === 'open'
+                  return <label key={id} className={'teaching-app-unit ' + (!available ? 'ineligible' : '')}>
+                    <input type="checkbox" disabled={busyId !== null || !available}
+                      checked={available && chosenFor(application).includes(id)}
+                      onChange={() => toggle(application, id)}/>
+                    <span>{unit
+                      ? `${unit.date} · ${unit.start_time.slice(0,5)}–${unit.end_time.slice(0,5)} · ${unit.grade_level}`
+                      : `Lektion #${id}`}</span>
+                    <small>{available ? 'Ausgewählt' : 'Nicht verfügbar'}</small>
+                  </label>
+                })}
+              </div>
+              <label className="teaching-offer-note">Mitteilung an die Lehrperson (optional)
+                <textarea maxLength="1000" rows="2" value={notes[application.id] || ''}
+                  onChange={(e) => setNotes((old) => ({ ...old, [application.id]: e.target.value }))}/>
+              </label>
+              <button className="primary" disabled={busyId !== null || !chosenFor(application).length}
+                onClick={() => create(application)}>
+                {busyId === application.id ? 'Wird gesendet …' : 'Teilangebot senden →'}
+              </button>
+            </>
+            : <p className="muted">Für diese Bewerbung kann aktuell kein Angebot erstellt werden.</p>}
+      </article>
+    })}
+  </div>
+}
