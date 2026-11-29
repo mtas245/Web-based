@@ -1,0 +1,51 @@
+"""Explicit offers and confirmed per-unit placements.
+
+No offer by itself fills a lesson. A placement is unique per teaching unit, so
+a single lesson cannot be awarded twice even when requests race.
+"""
+from datetime import datetime
+from enum import Enum
+from typing import Optional
+
+from sqlalchemy import UniqueConstraint
+from sqlmodel import Field, SQLModel
+
+
+class OfferStatus(str, Enum):
+    OFFERED = "offered"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    CANCELLED = "cancelled"
+
+
+class GroupOffer(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("application_id", name="uq_one_offer_per_application"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    application_id: int = Field(foreign_key="groupapplication.id", index=True)
+    group_id: int = Field(foreign_key="assignmentgroup.id", index=True)
+    teacher_id: int = Field(foreign_key="user.id", index=True)
+    offered_by: int = Field(foreign_key="user.id")
+    status: OfferStatus = Field(default=OfferStatus.OFFERED)
+    note: Optional[str] = None
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    responded_at: Optional[datetime] = None
+
+
+class GroupOfferUnit(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("offer_id", "unit_id", name="uq_offer_unit"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    offer_id: int = Field(foreign_key="groupoffer.id", index=True)
+    unit_id: int = Field(foreign_key="teachingunit.id", index=True)
+
+
+class TeachingUnitPlacement(SQLModel, table=True):
+    """Authoritative confirmed assignment; unique unit_id prohibits double-awards."""
+    __table_args__ = (UniqueConstraint("unit_id", name="uq_placed_teaching_unit"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    unit_id: int = Field(foreign_key="teachingunit.id", index=True)
+    offer_id: int = Field(foreign_key="groupoffer.id", index=True)
+    teacher_id: int = Field(foreign_key="user.id", index=True)
+    accepted_at: datetime = Field(default_factory=datetime.utcnow)
