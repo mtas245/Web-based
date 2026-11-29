@@ -56,11 +56,11 @@ async def register(
             user.documents_path = ",".join(saved_ids)
             db.add(user)
         db.commit()
-        db.refresh(user)
     except Exception:
         db.rollback()
         document_service.delete_documents(saved_ids)
         raise
+    db.refresh(user)
 
     return RegisterResponse(
         id=user.id,
