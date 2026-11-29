@@ -33,3 +33,20 @@
   .teaching-group-form .form-actions { flex-direction: column; }
   .teaching-group-form .form-actions button { width: 100%; }
 }
+
+/* Clearly selectable, verified teaching units and per-school application summaries. */
+.teaching-app-unit-list { display: grid; gap: 8px; margin: 15px 0; }
+.teaching-app-unit { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #e1e4ef; border-radius: 11px; background: #fff; cursor: pointer; font-size: .86rem; color: #29354f; }
+.teaching-app-unit:has(input:checked) { border-color: #8375d6; background: #f7f5ff; }
+.teaching-app-unit.ineligible { background: #f7f8fa; color: #7b8496; cursor: not-allowed; }
+.teaching-app-unit input { width: 17px; height: 17px; accent-color: #6758c8; }
+.teaching-app-unit small { font-size: .72rem; color: #6e7590; white-space: nowrap; }
+.teaching-app-actions { display: flex; align-items: center; justify-content: space-between; gap: 13px; flex-wrap: wrap; }
+.teaching-my-applications { border-top: 1px solid #e4e6ef; padding-top: 16px; }
+.teaching-my-applications h3 { margin: 0 0 10px; }
+.teaching-my-applications li { margin-bottom: 6px; }
+.teaching-group-applications { margin: 16px 0 0; padding: 14px; border: 1px solid #e7e9f2; background: #fafbff; border-radius: 11px; }
+.teaching-group-applications h4 { margin: 0 0 10px; font-size: .85rem; }
+.teaching-group-app-entry { border-top: 1px solid #e4e6ef; padding: 11px 0; font-size: .84rem; }
+.teaching-group-app-entry ul { padding-left: 24px; color: #606a80; }
+@media (max-width: 620px) { .teaching-app-unit { grid-template-columns: auto minmax(0,1fr); } .teaching-app-unit small { grid-column: 2; white-space: normal; } .teaching-app-actions button { width: 100%; } }
