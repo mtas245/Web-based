@@ -41,3 +41,18 @@ export function hasVerifiedLessonScope(unit, scopes = []) {
   const level = unit.grade_level.startsWith('KG') ? 'kg' : 'primary'
   return scopes.some((scope) => scope.subject_id === unit.subject_id && scope.school_level === level)
 }
+
+
+/** Counts refer to lesson statuses, not merely the surrounding group status. */
+export function summarizeUnitStatuses(units = []) {
+  return units.reduce((counts, unit) => {
+    if (unit.status === 'filled') counts.filled += 1
+    else if (unit.status === 'closed') counts.closed += 1
+    else if (unit.status === 'open') counts.open += 1
+    return counts
+  }, { total: units.length, filled: 0, open: 0, closed: 0 })
+}
+
+export function teachingUnitStatusLabel(status) {
+  return { open: 'Offen', filled: 'Besetzt', closed: 'Geschlossen' }[status] || status
+}
