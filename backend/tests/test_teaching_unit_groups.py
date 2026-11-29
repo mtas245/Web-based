@@ -145,7 +145,8 @@ def test_unit_migration_preserves_existing_single_request_and_is_idempotent(tmp_
     engine = create_engine("sqlite:///" + str(tmp_path / "existing.db"))
     from services.group_application_migrations import TABLES as GROUP_APPLICATION_TABLES
     from services.group_offer_migrations import TABLES as GROUP_OFFER_TABLES
-    excluded = set(TABLES) | set(VERIFICATION_TABLES) | set(GROUP_APPLICATION_TABLES) | set(GROUP_OFFER_TABLES) | {TeacherOnboarding.__table__}
+    from models.group_offer import GroupOfferHistory
+    excluded = set(TABLES) | set(VERIFICATION_TABLES) | set(GROUP_APPLICATION_TABLES) | set(GROUP_OFFER_TABLES) | {TeacherOnboarding.__table__, GroupOfferHistory.__table__}
     SQLModel.metadata.create_all(engine, tables=[
         table for table in SQLModel.metadata.sorted_tables if table not in excluded
     ])
@@ -289,7 +290,7 @@ def test_applications_migration_is_idempotent_and_preserves_existing_groups(tmp_
     from models.verification import TeacherOnboarding
     engine = create_engine("sqlite:///" + str(tmp_path / "group-applications.db"))
     from services.group_offer_migrations import TABLES as GROUP_OFFER_TABLES
-    excluded = set(APPLICATION_TABLES) | set(VERIFICATION_TABLES) | set(GROUP_OFFER_TABLES) | {TeacherOnboarding.__table__}
+    excluded = set(APPLICATION_TABLES) | set(VERIFICATION_TABLES) | set(GROUP_OFFER_TABLES) | {TeacherOnboarding.__table__, GroupOfferHistory.__table__}
     SQLModel.metadata.create_all(engine, tables=[
         table for table in SQLModel.metadata.sorted_tables if table not in excluded
     ])
@@ -555,7 +556,7 @@ def test_offer_migration_preserves_legacy_and_is_repeatable(tmp_path):
     from services.schema_migrations import TABLES as VERIFICATION_TABLES
     from models.verification import TeacherOnboarding
     engine = create_engine("sqlite:///" + str(tmp_path / "offers.db"))
-    excluded = set(OFFER_TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__}
+    excluded = set(OFFER_TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__, GroupOfferHistory.__table__}
     SQLModel.metadata.create_all(engine, tables=[
         table for table in SQLModel.metadata.sorted_tables if table not in excluded
     ])
