@@ -208,6 +208,7 @@ def test_partial_application_saves_only_selected_verified_lessons(groups_api):
     school = client.get("/api/v1/assignment-groups/applications/school", headers=token(ids["a"]))
     assert school.status_code == 200, school.text
     assert school.json()[0]["unit_ids"] == chosen
+    assert school.json()[0]["teacher_name"] == "Teacher"
     assert client.get("/api/v1/assignment-groups/applications/school",
                       headers=token(ids["b"])).json() == []
     with Session(engine) as db:
