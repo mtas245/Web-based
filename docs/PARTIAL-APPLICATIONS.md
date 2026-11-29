@@ -34,7 +34,7 @@ pending applications per group and the exact units each applicant selected.
 
 ## Deferred decisions
 
-Offers, acceptance/decline, partial allocations, confirmed-assignment time conflicts across all schools, reapplying to groups, per-unit withdrawals, application history, and reviewer visibility improvements (showing full teacher name instead of ID) are **not implemented**. The unit stays `open` when someone submits an application.
+Offers, acceptance/decline, partial allocations, confirmed-assignment time conflicts across all schools, reapplying to groups, per-unit withdrawals, application history, and additional reviewer profile details are **not implemented**. The unit stays `open` when someone submits an application.
 
 ## Local verification
 
