@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 
 from models.user import User, Role
 from models.subject import Subject, UserSubject
+from services import document_service
 
 PROFILE_PIC_DIR = "uploads/profile_pictures"
 os.makedirs(PROFILE_PIC_DIR, exist_ok=True)
@@ -95,8 +96,12 @@ def approve_teacher(user_id: int, db: Session) -> User:
 
 def reject_teacher(user_id: int, db: Session) -> None:
     user = get_user_by_id(user_id, db)
+    files_to_delete = document_service.document_ids(user)
     db.delete(user)
     db.commit()
+    # Current legacy rejection deletes the account; do not retain new private files.
+    # EduSub v2 will replace account deletion with auditable review decisions.
+    document_service.delete_documents(files_to_delete)
 
 
 def get_user_subjects(user_id: int, db: Session) -> List[Subject]:
