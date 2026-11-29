@@ -14,7 +14,7 @@ from models.user import User, Role
 from models.school import School
 from models.subject import Subject
 from models.request import SubstituteRequest
-from models.application import Application
+from models.application import Application, ApplicationStatus
 from models.group_application import GroupApplication, GroupApplicationUnit
 from models.group_offer import GroupOffer, GroupOfferUnit, TeachingUnitPlacement, OfferStatus
 from models.verification import TeacherVerification, VerifiedQualification, VerificationStatus
@@ -566,3 +566,47 @@ def test_offer_migration_preserves_legacy_and_is_repeatable(tmp_path):
         assert connection.execute(text("SELECT COUNT(*) FROM groupoffer")).scalar_one() == 0
         assert connection.execute(text("SELECT COUNT(*) FROM teachingunitplacement")).scalar_one() == 0
     engine.dispose()
+
+
+def test_offer_acceptance_rejects_legacy_confirmed_time_overlap(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    offered = make_offer(client, ids, app, [app["unit_ids"][0]]).json()
+    with Session(engine) as db:
+        group_unit = db.get(TeachingUnit, app["unit_ids"][0])
+        admin = db.get(User, ids["a"])
+        legacy = SubstituteRequest(
+            date=group_unit.date, grade_level="3a", subject_id=ids["math"],
+            time_slot="08:00-08:45", status="filled", created_by=admin.id,
+            school_id=admin.school_id,
+        )
+        db.add(legacy)
+        db.flush()
+        db.add(Application(
+            request_id=legacy.id, teacher_id=ids["teacher"],
+            status=ApplicationStatus.APPROVED,
+        ))
+        db.commit()
+    response = client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(ids["teacher"]),
+    )
+    assert response.status_code == 409, response.text
+    with Session(engine) as db:
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+        assert db.get(GroupOffer, offered["id"]).status == OfferStatus.OFFERED
+
+
+def test_only_offer_owner_can_accept_and_unauthenticated_is_rejected(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    offered = make_offer(client, ids, app).json()
+    url = f"/api/v1/assignment-groups/offers/{offered['id']}/accept"
+    assert client.post(url).status_code == 401
+    assert client.post(url, headers=token(ids["a"])).status_code == 403
+    with Session(engine) as db:
+        assert db.get(GroupOffer, offered["id"]).status == OfferStatus.OFFERED
