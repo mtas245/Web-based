@@ -19,11 +19,11 @@
 .onboarding-panel input:not([type=checkbox]), .onboarding-panel select, .onboarding-panel textarea { width: 100%; min-width: 0; padding: 11px 13px; border-radius: 9px; border: 1px solid #dce1eb; background: white; color: #26314a; font-weight: 400; }
 .onboarding-panel input[type=file] { font-size: .8rem; }
 .onboarding-panel p.muted { margin: 0; line-height: 1.55; }
-.onboarding-subjects { border: 1px solid #e4e6ef; border-radius: 12px; padding: 12px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; max-height: 260px; overflow: auto; }
+.onboarding-subjects { min-width: 0; width: 100%; border: 1px solid #e4e6ef; border-radius: 12px; padding: 15px; margin: 0; overflow-x: hidden; }
 .onboarding-subjects legend { font-size: .8rem; font-weight: 750; padding: 0 6px; }
-.onboarding-subjects label { display: flex; flex-direction: row; gap: 9px; align-items: flex-start; padding: 6px; font-size: .81rem; line-height: 1.4; }
-.onboarding-subjects input { flex: none; margin-top: 2px; }
-.onboarding-subjects small { color: #7f8ba1; font-size: .75rem; }
+
+
+
 .onboarding-files { padding: 11px 15px 11px 30px; margin: 0; background: #f8f9fd; border: 1px solid #ebeef6; border-radius: 9px; font-size: .8rem; overflow-wrap: anywhere; }
 .onboarding-review { margin: 0; border: 1px solid #e7e9f1; border-radius: 11px; overflow: hidden; }
 .onboarding-review div { display: grid; grid-template-columns: minmax(95px, .75fr) minmax(0, 1.5fr); gap: 10px; padding: 11px 13px; border-bottom: 1px solid #edf0f5; font-size: .84rem; overflow-wrap: anywhere; }
@@ -38,7 +38,7 @@
 @media (max-width: 600px) {
   .onboarding-progress-item { font-size: .57rem; }
   .onboarding-step-number { width: 25px; height: 25px; }
-  .onboarding-subjects { grid-template-columns: 1fr; }
+  .onboarding-subjects { padding: 10px; }
   .onboarding-actions { flex-direction: column-reverse; }
   .onboarding-actions button { width: 100%; }
 }
