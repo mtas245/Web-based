@@ -1,4 +1,4 @@
-"""Multi-lesson assignment APIs; no application or offer actions yet."""
+"""Multi-lesson assignment APIs and submitted partial applications; offers follow later."""
 from fastapi import APIRouter, Depends
 from sqlmodel import Session
 
@@ -6,6 +6,8 @@ from core.dependencies import require_admin, require_teacher
 from database import get_db
 from models.user import User
 from schemas.teaching_unit import AssignmentGroupCreate, AssignmentGroupRead
+from schemas.group_application import GroupApplicationCreate, GroupApplicationRead
+from services import group_application_service
 from services import teaching_unit_service
 
 router = APIRouter(prefix="/assignment-groups", tags=["assignment-groups"])
@@ -37,6 +39,22 @@ def list_open_assignment_groups(
     return teaching_unit_service.open_groups(db)
 
 
+@router.get("/applications/my", response_model=list[GroupApplicationRead])
+def my_group_applications(
+    teacher: User = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    return group_application_service.teacher_applications(db, teacher.id)
+
+
+@router.get("/applications/school", response_model=list[GroupApplicationRead])
+def school_group_applications(
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    return group_application_service.school_applications(db, admin.school_id)
+
+
 @router.get("/{group_id}", response_model=AssignmentGroupRead)
 def get_assignment_group(
     group_id: int,
@@ -53,3 +71,14 @@ def close_assignment_group(
     db: Session = Depends(get_db),
 ):
     return teaching_unit_service.close_group(db, group_id, admin.school_id)
+
+
+@router.post("/{group_id}/apply", response_model=GroupApplicationRead, status_code=201)
+def apply_for_selected_units(
+    group_id: int,
+    payload: GroupApplicationCreate,
+    teacher: User = Depends(require_teacher),
+    db: Session = Depends(get_db),
+):
+    """Apply for an explicitly selected subset; no lesson is filled yet."""
+    return group_application_service.apply_for_units(db, teacher.id, group_id, payload.unit_ids)
