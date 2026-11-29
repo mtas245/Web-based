@@ -8,7 +8,7 @@ This increment implements an explicit lesson-level offer workflow. No legacy
 1. A verified teacher submits a group application selecting specific lessons.
 2. **Only an administrator at the group's own school** offers a nonempty subset
    of *those exact applied-for lessons*. An offer is initially `offered`; its
-   units remain `open`. Each application can receive one offer in this phase.
+   units remain `open`. Each application has one current offer record; after a decline or cancellation, schools can issue a new numbered version with an immutable historical snapshot.
 3. The teacher sees the offer with its lesson details and chooses **accept**
    or **decline**. Only the correct teacher may respond.
 4. Decline marks the offer `declined` and does not allocate anything.
@@ -74,8 +74,7 @@ is specifically designed for SQLite.
 
 ## Scope still open
 
-- Application withdrawal or amendment; re-offering after decline (one offer
-  per group application in this increment).
+- Application withdrawal or amendment; accepting outdated offer versions is rejected. Confirmed offers remain immutable.
 - Explicit administrator cancellation and reassignment of an accepted lesson.
 - Offer expiry reminders, schedule calendar, collision checks with external
   calendars, availability preferences.
