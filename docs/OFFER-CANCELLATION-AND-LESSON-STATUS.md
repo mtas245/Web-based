@@ -15,9 +15,9 @@ Im Angebotsbereich werden auch die konkret angebotenen Lektionen angezeigt. **Of
 - Die Änderung wird unter SQLite-Schreibsperre und mit einem erneuten Statuscheck durchgeführt; parallele Annahmen dürfen keine bereits bestätigte Besetzung annullieren.
 - Keine bestätigten `TeachingUnitPlacement`-Einträge werden gelöscht oder verändert.
 - Der Angebotsstatus ist in der Lehrpersonenansicht nach Aktualisierung als `Nicht mehr verfügbar` sichtbar.
-- Rücknahme ist derzeit **endgültig**: Pro Teilbewerbung ist im jetzigen Modell nur ein Angebot zulässig. Ein erneutes Angebot nach Rücknahme wird in einer weiteren Phase mit Ereignishistorie und neuer Angebotsversionierung umgesetzt.
+- Nach einer Rücknahme kann die Schule mit der neuen Angebotsversionierung ein erneutes Angebot für die ursprüngliche Teilbewerbung machen; frühere Versionen bleiben in der Historie erhalten.
 
-Die Änderung benötigt **keine weitere Datenbankmigration**. Die vorhandenen Tabellen und Einträge bleiben unverändert.
+Die Status-/Rücknahmefunktion selbst erforderte keine neue Migration. Die später ergänzte Angebotsversionierung benötigt die additive Migration `2026_11_group_offer_history_v1`; siehe `docs/OFFER-REVISIONS-AND-HISTORY.md`.
 
 ## Lokale Tests
 
