@@ -95,6 +95,13 @@ def test_document_owner_and_platform_reviewer_only(document_api):
     assert permitted.content.startswith(b"%PDF-")
     assert permitted.headers["cache-control"] == "no-store"
     assert client.get(path, headers=auth_for(ids["reviewer"])).status_code == 200
+    reviewer_profile = client.get(f"/api/v1/teachers/{owner_id}", headers=auth_for(ids["reviewer"]))
+    assert reviewer_profile.status_code == 200
+    assert reviewer_profile.json()["document_ids"] == [identifier]
+    assert "documents_path" not in reviewer_profile.json()
+    own_profile = client.get("/api/v1/profile/", headers=auth_for(owner_id))
+    assert own_profile.status_code == 200
+    assert "documents_path" not in own_profile.json()
     assert client.get(path, headers=auth_for(ids["school_admin"])).status_code == 403
     assert client.get(path, headers=auth_for(ids["other_teacher"])).status_code == 403
     assert client.get(path).status_code == 401
@@ -148,3 +155,30 @@ def test_storage_failure_rolls_back_registration(document_api, monkeypatch):
         register(client, "failure@example.test", files=pdf_file())
     with Session(engine) as db:
         assert db.exec(select(User).where(User.email == "failure@example.test")).first() is None
+
+
+def test_document_limit_rejected_without_creating_account(document_api):
+    client, engine, _, _ = document_api
+    response = register(
+        client, "many@example.test",
+        files=pdf_file("one.pdf") + pdf_file("two.pdf")
+        + pdf_file("three.pdf") + pdf_file("four.pdf"),
+    )
+    assert response.status_code == 422, response.text
+    with Session(engine) as db:
+        assert db.exec(select(User).where(User.email == "many@example.test")).first() is None
+
+
+def test_legacy_rejection_removes_private_documents(document_api):
+    client, _, private_dir, ids = document_api
+    registered = register(client, "reject@example.test", files=pdf_file())
+    assert registered.status_code == 201, registered.text
+    teacher_id = registered.json()["id"]
+    mine = client.get("/api/v1/auth/me", headers=auth_for(teacher_id)).json()
+    private_path = private_dir / mine["document_ids"][0]
+    assert private_path.exists()
+    response = client.delete(
+        f"/api/v1/teachers/{teacher_id}/reject", headers=auth_for(ids["reviewer"])
+    )
+    assert response.status_code == 204, response.text
+    assert not private_path.exists()
