@@ -1,3 +1,10 @@
+export function localISODate(now = new Date()) {
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
 export const blankTeachingUnit = () => ({
   key: Math.random().toString(36).slice(2),
   date: '', grade_level: '', subject_id: '',
@@ -15,7 +22,7 @@ export function validateTeachingUnitGroup(title, units) {
     if (unit.start_time >= unit.end_time) {
       return `Die Endzeit von Lektion ${index + 1} muss nach der Startzeit liegen.`
     }
-    if (unit.date < new Date().toLocaleDateString('en-CA')) {
+    if (unit.date < localISODate()) {
       return `Das Datum von Lektion ${index + 1} darf nicht in der Vergangenheit liegen.`
     }
     for (const earlier of units.slice(0, index)) {
