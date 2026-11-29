@@ -1,0 +1,29 @@
+export const blankTeachingUnit = () => ({
+  key: Math.random().toString(36).slice(2),
+  date: '', grade_level: '', subject_id: '',
+  start_time: '', end_time: '', note: '',
+})
+
+export function validateTeachingUnitGroup(title, units) {
+  if (!title.trim()) return 'Bitte gib eine Bezeichnung für die Unterrichtsgruppe ein.'
+  if (units.length < 1 || units.length > 20) return 'Bitte erfasse zwischen 1 und 20 Lektionen.'
+  for (const [index, unit] of units.entries()) {
+    if (!unit.date || !unit.grade_level || !unit.subject_id ||
+        !unit.start_time || !unit.end_time) {
+      return `Bitte ergänze alle Pflichtfelder für Lektion ${index + 1}.`
+    }
+    if (unit.start_time >= unit.end_time) {
+      return `Die Endzeit von Lektion ${index + 1} muss nach der Startzeit liegen.`
+    }
+    if (unit.date < new Date().toLocaleDateString('en-CA')) {
+      return `Das Datum von Lektion ${index + 1} darf nicht in der Vergangenheit liegen.`
+    }
+    for (const earlier of units.slice(0, index)) {
+      if (unit.date === earlier.date && unit.grade_level === earlier.grade_level &&
+          unit.start_time < earlier.end_time && earlier.start_time < unit.end_time) {
+        return `Lektion ${index + 1} überschneidet sich mit einer anderen Lektion derselben Klasse.`
+      }
+    }
+  }
+  return ''
+}
