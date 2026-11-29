@@ -146,7 +146,7 @@ def test_unit_migration_preserves_existing_single_request_and_is_idempotent(tmp_
     ])
     with engine.begin() as connection:
         connection.execute(text(
-            "INSERT INTO school (name, city) VALUES ('Demo School', 'Basel')"
+            "INSERT INTO school (name, city, is_active) VALUES ('Demo School', 'Basel', 1)"
         ))
         connection.execute(text(
             "INSERT INTO user (full_name,email,hashed_password,role,is_approved,created_at,school_id) "
