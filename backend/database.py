@@ -16,14 +16,16 @@ def create_db_and_tables():
     import models.verification  # noqa: F401
     import models.teaching_unit  # noqa: F401
     import models.group_application  # noqa: F401
+    import models.group_offer  # noqa: F401
     from services.schema_migrations import apply_verification_v1, TABLES
     from services.onboarding_migrations import apply_onboarding_v1
     from models.verification import TeacherOnboarding
     from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES as TEACHING_UNIT_TABLES
     from services.group_application_migrations import apply_group_applications_v1, TABLES as GROUP_APP_TABLES
+    from services.group_offer_migrations import apply_group_offers_v1, TABLES as GROUP_OFFER_TABLES
 
     # Create existing tables first, then apply a tracked, non-destructive v2 upgrade.
-    verification_tables = set(TABLES) | {TeacherOnboarding.__table__} | set(TEACHING_UNIT_TABLES) | set(GROUP_APP_TABLES)
+    verification_tables = set(TABLES) | {TeacherOnboarding.__table__} | set(TEACHING_UNIT_TABLES) | set(GROUP_APP_TABLES) | set(GROUP_OFFER_TABLES)
     SQLModel.metadata.create_all(
         engine, tables=[t for t in SQLModel.metadata.sorted_tables if t not in verification_tables]
     )
@@ -31,6 +33,7 @@ def create_db_and_tables():
     apply_onboarding_v1(engine)
     apply_teaching_units_v1(engine)
     apply_group_applications_v1(engine)
+    apply_group_offers_v1(engine)
     # Backward-compatible migration for existing local SQLite installations.
     # SQLite ADD COLUMN cannot introduce a populated NOT NULL foreign key directly.
     with engine.begin() as connection:
