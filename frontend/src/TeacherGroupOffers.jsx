@@ -88,6 +88,9 @@ export default function TeacherGroupOffers({ token, subjects }) {
               <ol>{offer.history.map((previous) => <li key={previous.version}>
                 Version {previous.version} · {previous.status === 'declined' ? 'Abgelehnt' : previous.status === 'cancelled' ? 'Zurückgezogen' : previous.status} · {previous.unit_ids.length} Lektion(en)
                 {previous.note && <span> · {previous.note}</span>}
+                <ul>{(previous.units || []).map((unit) => <li key={unit.id}>
+                  {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level} · {getSubject(unit.subject_id)}
+                </li>)}</ul>
               </li>)}</ol>
             </details>}
             {offer.status === 'offered' && <div className="teaching-offer-actions">
