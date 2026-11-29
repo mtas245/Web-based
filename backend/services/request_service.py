@@ -8,6 +8,8 @@ from models.request import SubstituteRequest, RequestStatus, GRADE_LEVELS
 from models.application import Application, ApplicationStatus
 from models.user import User
 from models.subject import Subject
+from models.verification import TeacherVerification, VerificationStatus
+from services.verification_service import scopes_for
 
 
 # ── helpers ──────────────────────────────────────────────────────────────────
@@ -137,6 +139,21 @@ def apply_for_request(request_id: int, teacher_id: int, db: Session) -> Applicat
     if req.status != RequestStatus.OPEN:
         raise HTTPException(status_code=400, detail="Request is no longer open")
     _assert_not_expired(req)
+
+    # During migration, older explicitly approved demo accounts are retained.
+    # Once a teacher has a v2 verification record, self-declared subjects can
+    # never grant additional eligibility beyond platform-verified scopes.
+    verification = db.get(TeacherVerification, teacher_id)
+    if verification is not None:
+        if verification.status != VerificationStatus.VERIFIED:
+            raise HTTPException(status_code=403, detail="Qualification verification required")
+        required_level = "kg" if req.grade_level in ("KG1", "KG2") else "primary"
+        matching = any(
+            entry.subject_id == req.subject_id and entry.school_level == required_level
+            for entry in scopes_for(db, teacher_id)
+        )
+        if not matching:
+            raise HTTPException(status_code=403, detail="Verified subject and school level required")
 
     # Prevent duplicate application
     existing = db.exec(
