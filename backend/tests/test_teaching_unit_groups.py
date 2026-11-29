@@ -17,7 +17,7 @@ from models.request import SubstituteRequest, RequestStatus
 from models.application import Application, ApplicationStatus
 from models.group_application import GroupApplication, GroupApplicationUnit
 from models.group_offer import GroupOffer, GroupOfferUnit, TeachingUnitPlacement, OfferStatus
-from models.verification import TeacherVerification, VerifiedQualification, VerificationStatus
+from models.verification import TeacherVerification, VerifiedQualification, VerificationStatus, QualificationStatus
 from models.teaching_unit import AssignmentGroup, TeachingUnit
 from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES, VERSION
 
@@ -469,7 +469,7 @@ def test_revoked_qualification_blocks_acceptance(groups_api):
         scope = db.exec(select(VerifiedQualification).where(
             VerifiedQualification.teacher_id == ids["teacher"]
         )).first()
-        scope.status = "revoked"
+        scope.status = QualificationStatus.REVOKED
         db.add(scope)
         db.commit()
     response = client.post(
