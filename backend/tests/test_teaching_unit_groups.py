@@ -16,6 +16,7 @@ from models.subject import Subject
 from models.request import SubstituteRequest
 from models.application import Application
 from models.group_application import GroupApplication, GroupApplicationUnit
+from models.group_offer import GroupOffer, GroupOfferUnit, TeachingUnitPlacement, OfferStatus
 from models.verification import TeacherVerification, VerifiedQualification, VerificationStatus
 from models.teaching_unit import AssignmentGroup, TeachingUnit
 from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES, VERSION
@@ -143,7 +144,8 @@ def test_unit_migration_preserves_existing_single_request_and_is_idempotent(tmp_
     from services.schema_migrations import TABLES as VERIFICATION_TABLES
     engine = create_engine("sqlite:///" + str(tmp_path / "existing.db"))
     from services.group_application_migrations import TABLES as GROUP_APPLICATION_TABLES
-    excluded = set(TABLES) | set(VERIFICATION_TABLES) | set(GROUP_APPLICATION_TABLES) | {TeacherOnboarding.__table__}
+    from services.group_offer_migrations import TABLES as GROUP_OFFER_TABLES
+    excluded = set(TABLES) | set(VERIFICATION_TABLES) | set(GROUP_APPLICATION_TABLES) | set(GROUP_OFFER_TABLES) | {TeacherOnboarding.__table__}
     SQLModel.metadata.create_all(engine, tables=[
         table for table in SQLModel.metadata.sorted_tables if table not in excluded
     ])
@@ -286,7 +288,8 @@ def test_applications_migration_is_idempotent_and_preserves_existing_groups(tmp_
     from services.schema_migrations import TABLES as VERIFICATION_TABLES
     from models.verification import TeacherOnboarding
     engine = create_engine("sqlite:///" + str(tmp_path / "group-applications.db"))
-    excluded = set(APPLICATION_TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__}
+    from services.group_offer_migrations import TABLES as GROUP_OFFER_TABLES
+    excluded = set(APPLICATION_TABLES) | set(VERIFICATION_TABLES) | set(GROUP_OFFER_TABLES) | {TeacherOnboarding.__table__}
     SQLModel.metadata.create_all(engine, tables=[
         table for table in SQLModel.metadata.sorted_tables if table not in excluded
     ])
@@ -297,4 +300,269 @@ def test_applications_migration_is_idempotent_and_preserves_existing_groups(tmp_
             "SELECT COUNT(*) FROM schema_migrations WHERE version=:version"
         ), {"version": APP_VERSION}).scalar_one() == 1
         assert connection.execute(text("SELECT COUNT(*) FROM groupapplication")).scalar_one() == 0
+    engine.dispose()
+
+
+# ── Lesson-level offers, acceptance and confirmed placements ───────────────────
+
+def apply_to_demo_group(client, engine, ids, group, teacher_id=None):
+    teacher_id = teacher_id or ids["teacher"]
+    chosen = [group["units"][0]["id"], group["units"][1]["id"]]
+    response = client.post(
+        f"/api/v1/assignment-groups/{group['id']}/apply",
+        headers=token(teacher_id), json={"unit_ids": chosen},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def make_offer(client, ids, app, selected=None, school_admin=None):
+    selected = selected if selected is not None else app["unit_ids"]
+    response = client.post(
+        f"/api/v1/assignment-groups/applications/{app['id']}/offer",
+        headers=token(school_admin or ids["a"]),
+        json={"unit_ids": selected, "note": "Please confirm."},
+    )
+    return response
+
+
+def test_school_offers_subset_and_teacher_accepts_atomically(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    chosen = [app["unit_ids"][0]]
+    response = make_offer(client, ids, app, chosen)
+    assert response.status_code == 201, response.text
+    offered = response.json()
+    assert offered["status"] == "offered"
+    assert offered["unit_ids"] == chosen
+    assert offered["teacher_name"] == "Teacher"
+    assert client.get("/api/v1/assignment-groups/offers/school",
+                      headers=token(ids["b"])).json() == []
+    assert client.get("/api/v1/assignment-groups/offers/my",
+                      headers=token(ids["teacher"])).json()[0]["unit_ids"] == chosen
+
+    accepted = client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(ids["teacher"]),
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["status"] == "accepted"
+    with Session(engine) as db:
+        placements = db.exec(select(TeachingUnitPlacement)).all()
+        assert len(placements) == 1
+        assert placements[0].unit_id == chosen[0]
+        assert placements[0].teacher_id == ids["teacher"]
+        assert db.get(TeachingUnit, chosen[0]).status == "filled"
+        assert db.get(TeachingUnit, app["unit_ids"][1]).status == "open"
+        assert db.exec(select(Application)).all() == []
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(ids["teacher"]),
+    ).status_code == 409
+
+
+def test_teacher_can_decline_without_filling_lessons(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    offered = make_offer(client, ids, app).json()
+    declined = client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/decline",
+        headers=token(ids["teacher"]),
+    )
+    assert declined.status_code == 200, declined.text
+    assert declined.json()["status"] == "declined"
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(ids["teacher"]),
+    ).status_code == 409
+    with Session(engine) as db:
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+        assert all(unit.status == "open" for unit in db.exec(select(TeachingUnit)).all())
+
+
+def test_school_cannot_offer_foreign_or_unapplied_lessons(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    outside = group["units"][2]["id"]
+    assert make_offer(client, ids, app, [outside]).status_code == 422
+    assert make_offer(client, ids, app, [], school_admin=ids["a"]).status_code == 422
+    assert make_offer(client, ids, app, [app["unit_ids"][0]], school_admin=ids["b"]).status_code == 404
+    assert client.post(
+        f"/api/v1/assignment-groups/applications/{app['id']}/offer",
+        headers=token(ids["teacher"]), json={"unit_ids": app["unit_ids"]},
+    ).status_code == 403
+    with Session(engine) as db:
+        assert db.exec(select(GroupOffer)).all() == []
+
+
+def test_teacher_cannot_respond_to_another_persons_offer(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    offered = make_offer(client, ids, app).json()
+    with Session(engine) as db:
+        stranger = User(full_name="Stranger", email="stranger@example.test",
+                        hashed_password="x", role=Role.TEACHER, is_approved=True)
+        db.add(stranger)
+        db.commit()
+        db.refresh(stranger)
+        stranger_id = stranger.id
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(stranger_id),
+    ).status_code == 404
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/decline",
+        headers=token(ids["a"]),
+    ).status_code == 403
+    with Session(engine) as db:
+        assert db.get(GroupOffer, offered["id"]).status == OfferStatus.OFFERED
+
+
+def test_duplicate_offers_for_same_application_rejected(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    assert make_offer(client, ids, app).status_code == 201
+    duplicate = make_offer(client, ids, app)
+    assert duplicate.status_code == 409, duplicate.text
+    with Session(engine) as db:
+        assert len(db.exec(select(GroupOffer)).all()) == 1
+
+
+def test_closed_group_offer_cannot_be_accepted(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    offered = make_offer(client, ids, app).json()
+    assert client.patch(
+        f"/api/v1/assignment-groups/{group['id']}/close",
+        headers=token(ids["a"]),
+    ).status_code == 200
+    response = client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(ids["teacher"]),
+    )
+    assert response.status_code == 409, response.text
+    with Session(engine) as db:
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+
+
+def test_revoked_qualification_blocks_acceptance(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    offered = make_offer(client, ids, app).json()
+    with Session(engine) as db:
+        scope = db.exec(select(VerifiedQualification).where(
+            VerifiedQualification.teacher_id == ids["teacher"]
+        )).first()
+        scope.status = "revoked"
+        db.add(scope)
+        db.commit()
+    response = client.post(
+        f"/api/v1/assignment-groups/offers/{offered['id']}/accept",
+        headers=token(ids["teacher"]),
+    )
+    assert response.status_code == 403, response.text
+    with Session(engine) as db:
+        assert db.get(GroupOffer, offered["id"]).status == OfferStatus.OFFERED
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+
+
+def test_cross_school_confirmed_time_conflict_rejected(groups_api):
+    client, engine, ids = groups_api
+    first = create_demo_group(client, ids)
+    # School B creates matching date/time lesson slots.
+    second_response = client.post(
+        "/api/v1/assignment-groups/", headers=token(ids["b"]),
+        json=group_payload(ids),
+    )
+    assert second_response.status_code == 201, second_response.text
+    second = second_response.json()
+    grant_scope(engine, ids)
+    app_first = apply_to_demo_group(client, engine, ids, first)
+    app_second = apply_to_demo_group(client, engine, ids, second)
+    first_offer = make_offer(client, ids, app_first, [app_first["unit_ids"][0]]).json()
+    second_offer = make_offer(client, ids, app_second, [app_second["unit_ids"][0]],
+                              school_admin=ids["b"]).json()
+
+    accepted = client.post(
+        f"/api/v1/assignment-groups/offers/{first_offer['id']}/accept",
+        headers=token(ids["teacher"]),
+    )
+    assert accepted.status_code == 200, accepted.text
+    blocked = client.post(
+        f"/api/v1/assignment-groups/offers/{second_offer['id']}/accept",
+        headers=token(ids["teacher"]),
+    )
+    assert blocked.status_code == 409, blocked.text
+    with Session(engine) as db:
+        assert db.get(GroupOffer, second_offer["id"]).status == OfferStatus.OFFERED
+        assert len(db.exec(select(TeachingUnitPlacement)).all()) == 1
+
+
+def test_same_lesson_cannot_be_allocated_to_two_teachers(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    with Session(engine) as db:
+        second = User(full_name="Second Teacher", email="second@test.invalid",
+                      hashed_password="x", role=Role.TEACHER, is_approved=True)
+        db.add(second)
+        db.flush()
+        second_id = second.id
+        db.add(TeacherVerification(user_id=second_id, status=VerificationStatus.VERIFIED))
+        db.add(VerifiedQualification(
+            teacher_id=second_id, subject_id=ids["math"],
+            school_level="primary", verified_by=ids["a"],
+        ))
+        db.commit()
+
+    first_app = apply_to_demo_group(client, engine, ids, group)
+    second_app = apply_to_demo_group(client, engine, ids, group, teacher_id=second_id)
+    unit_id = group["units"][0]["id"]
+    first_offer = make_offer(client, ids, first_app, [unit_id]).json()
+    second_offer = make_offer(client, ids, second_app, [unit_id]).json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{first_offer['id']}/accept",
+        headers=token(ids["teacher"]),
+    ).status_code == 200
+    blocked = client.post(
+        f"/api/v1/assignment-groups/offers/{second_offer['id']}/accept",
+        headers=token(second_id),
+    )
+    assert blocked.status_code == 409, blocked.text
+    with Session(engine) as db:
+        assert len(db.exec(select(TeachingUnitPlacement)).all()) == 1
+        assert db.get(GroupOffer, second_offer["id"]).status == OfferStatus.OFFERED
+
+
+def test_offer_migration_preserves_legacy_and_is_repeatable(tmp_path):
+    from services.group_offer_migrations import apply_group_offers_v1, TABLES as OFFER_TABLES, VERSION as OFFER_VERSION
+    from services.schema_migrations import TABLES as VERIFICATION_TABLES
+    from models.verification import TeacherOnboarding
+    engine = create_engine("sqlite:///" + str(tmp_path / "offers.db"))
+    excluded = set(OFFER_TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__}
+    SQLModel.metadata.create_all(engine, tables=[
+        table for table in SQLModel.metadata.sorted_tables if table not in excluded
+    ])
+    apply_group_offers_v1(engine)
+    apply_group_offers_v1(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=:version"
+        ), {"version": OFFER_VERSION}).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM groupoffer")).scalar_one() == 0
+        assert connection.execute(text("SELECT COUNT(*) FROM teachingunitplacement")).scalar_one() == 0
     engine.dispose()
