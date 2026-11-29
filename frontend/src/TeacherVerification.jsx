@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
+import { checkQualificationFiles } from './verification-utils'
 import './verification.css'
 
 const STATUS_LABEL = {
@@ -11,19 +12,6 @@ const STATUS_LABEL = {
 }
 
 const CAN_EDIT = new Set(['draft', 'changes_requested', 'rejected'])
-const ACCEPTED_EXTENSIONS = ['pdf', 'jpg', 'jpeg', 'png']
-
-export function checkQualificationFiles(files, existingCount) {
-  if (!files.length) return 'Bitte wähle mindestens eine Datei aus.'
-  if (files.length + existingCount > 3) return 'Es sind maximal drei Nachweise insgesamt erlaubt.'
-  for (const file of files) {
-    const extension = file.name.split('.').pop()?.toLowerCase()
-    if (!ACCEPTED_EXTENSIONS.includes(extension)) return 'Nur PDF-, JPG- und PNG-Dateien sind erlaubt.'
-    if (!file.size || file.size > 10 * 1024 * 1024) return 'Jede Datei muss zwischen 1 Byte und 10 MB gross sein.'
-  }
-  return ''
-}
-
 export default function TeacherVerification({ token, user, onLogout }) {
   const [profile, setProfile] = useState(null)
   const [kind, setKind] = useState('qualified_teacher')
@@ -72,12 +60,13 @@ export default function TeacherVerification({ token, user, onLogout }) {
     event.preventDefault()
     const validationError = checkQualificationFiles(files, profile.document_ids.length)
     if (validationError) { setError(validationError); return }
+    const form = event.currentTarget
     await run(async () => {
       const body = new FormData()
       files.forEach((file) => body.append('documents', file))
       await apiRequest('/verification/me/documents', { method: 'POST', token, body })
       setFiles([])
-      event.currentTarget?.reset?.()
+      form.reset()
     }, 'Deine Nachweise wurden hochgeladen.')
   }
 
@@ -150,7 +139,7 @@ export default function TeacherVerification({ token, user, onLogout }) {
                         anchor.href = url
                         anchor.download = 'nachweis-' + (index + 1) + '.' + id.split('.').pop()
                         anchor.click()
-                        URL.revokeObjectURL(url)
+                        setTimeout(() => URL.revokeObjectURL(url), 1000)
                       } catch (err) { setError(err.message) }
                     }}>Herunterladen</button>
                 </li>)}</ul>
