@@ -830,3 +830,29 @@ def test_repeated_reoffers_keep_all_prior_decisions_in_order(groups_api):
     with Session(engine) as db:
         assert len(db.exec(select(GroupOfferHistory)).all()) == 2
         assert db.exec(select(TeachingUnitPlacement)).all() == []
+
+
+def test_reoffer_remains_school_scoped_and_stale_decline_is_rejected(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    application = apply_to_demo_group(client, engine, ids, group)
+    original = make_offer(client, ids, application).json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{original['id']}/cancel",
+        headers=token(ids["a"]),
+    ).status_code == 200
+    unauthorized = make_offer(client, ids, application,
+                              [application["unit_ids"][0]], school_admin=ids["b"])
+    assert unauthorized.status_code == 404, unauthorized.text
+    replacement = make_offer(client, ids, application, [application["unit_ids"][1]])
+    assert replacement.status_code == 201, replacement.text
+    second_version = replacement.json()
+    decline_url = f"/api/v1/assignment-groups/offers/{original['id']}/decline"
+    assert client.post(decline_url, json={"expected_version": 1},
+                       headers=token(ids["teacher"])).status_code == 409
+    assert client.post(decline_url, json={"expected_version": 2},
+                       headers=token(ids["teacher"])).status_code == 200
+    with Session(engine) as db:
+        assert db.get(GroupOffer, original["id"]).status == OfferStatus.DECLINED
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
