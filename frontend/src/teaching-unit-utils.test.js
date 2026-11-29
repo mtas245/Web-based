@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { localISODate, validateTeachingUnitGroup, hasVerifiedLessonScope } from './teaching-unit-utils.js'
+import { localISODate, validateTeachingUnitGroup, hasVerifiedLessonScope, summarizeUnitStatuses, teachingUnitStatusLabel } from './teaching-unit-utils.js'
 
 const future = '2099-12-01'
 const a = () => ({
@@ -46,4 +46,23 @@ test('partial applications: only explicitly verified subject and school level ar
   assert.equal(hasVerifiedLessonScope({ grade_level: 'KG1', subject_id: 3 }, scopes), false)
   assert.equal(hasVerifiedLessonScope({ grade_level: '3a', subject_id: 2 }, scopes), false)
   assert.equal(hasVerifiedLessonScope({ grade_level: '3a', subject_id: 3 }, []), false)
+})
+
+
+test('group placement summary distinguishes filled, open and closed lessons', () => {
+  const units = [
+    { status: 'filled' }, { status: 'open' }, { status: 'closed' },
+  ]
+  assert.deepEqual(summarizeUnitStatuses(units), {
+    total: 3, filled: 1, open: 1, closed: 1,
+  })
+  assert.deepEqual(summarizeUnitStatuses([]), {
+    total: 0, filled: 0, open: 0, closed: 0,
+  })
+})
+
+test('lesson status captions use understandable German labels', () => {
+  assert.equal(teachingUnitStatusLabel('filled'), 'Besetzt')
+  assert.equal(teachingUnitStatusLabel('open'), 'Offen')
+  assert.equal(teachingUnitStatusLabel('closed'), 'Geschlossen')
 })
