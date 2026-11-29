@@ -73,6 +73,12 @@ function App() {
         } else if (current.role === 'platform_admin') {
           if (!cancelled) setUser(current)
         } else if (current.role === 'teacher') {
+          if (!current.is_approved) {
+            // Pending teachers can sign in and review their account, but cannot use
+            // the protected teaching-request or application endpoints.
+            if (!cancelled) setUser(current)
+            return
+          }
           const [available, mine, availableSubjects] = await Promise.all([
             apiRequest('/requests/open', { token }),
             apiRequest('/applications/my', { token }),
@@ -198,6 +204,17 @@ function App() {
   }
 
   if (user.role === 'teacher') {
+    if (!user.is_approved) {
+      return <main className="login-screen"><section className="login-card">
+        <div className="brand"><span className="brand-icon">E</span> EduSub</div>
+        <div className="pill">Registrierung in Prüfung</div>
+        <h1>Willkommen, {user.full_name}</h1>
+        <p className="muted">Dein Konto ist aktiv. Deine Qualifikationen wurden jedoch noch nicht freigegeben. Du kannst dich bereits anmelden, aber noch keine Stellvertretungsbewerbungen einreichen.</p>
+        <p className="muted">Sobald die Verifizierung abgeschlossen ist, werden die freigegebenen Funktionen verfügbar. Der Nachbesserungs- und Dokumentenbereich wird in einem nächsten Entwicklungsschritt ergänzt.</p>
+        <button className="secondary full" onClick={() => window.location.reload()}>Prüfstatus aktualisieren</button>
+        <button className="ghost back-login" onClick={signOut}>Abmelden</button>
+      </section></main>
+    }
     return <TeacherDashboard token={token} user={user} subjects={subjects} initialRequests={teacherRequests} initialApplications={teacherApplications} onLogout={signOut} />
   }
 
