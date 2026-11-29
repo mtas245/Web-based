@@ -337,6 +337,8 @@ def test_school_offers_subset_and_teacher_accepts_atomically(groups_api):
     offered = response.json()
     assert offered["status"] == "offered"
     assert offered["unit_ids"] == chosen
+    assert len(offered["units"]) == 1
+    assert offered["units"][0]["id"] == chosen[0]
     assert offered["teacher_name"] == "Teacher"
     assert client.get("/api/v1/assignment-groups/offers/school",
                       headers=token(ids["b"])).json() == []
