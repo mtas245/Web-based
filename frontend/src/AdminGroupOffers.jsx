@@ -56,6 +56,21 @@ export default function AdminGroupOffers({ token, groups, applications }) {
     finally { setBusyId(null) }
   }
 
+  async function cancel(offer) {
+    if (!window.confirm('Dieses noch offene Angebot zurückziehen? Die Lehrperson kann es danach nicht mehr annehmen.')) return
+    setBusyId(offer.application_id)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest(`/assignment-groups/offers/${offer.id}/cancel`, {
+        token, method: 'POST',
+      })
+      await reload()
+      setNotice('Das offene Angebot wurde zurückgezogen. Bereits bestätigte Einsätze bleiben unverändert.')
+    } catch (err) { setError(err.message) }
+    finally { setBusyId(null) }
+  }
+
   const label = { offered: 'Angeboten', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Zurückgezogen' }
   return <div className="teaching-offer-admin">
     <div className="teaching-unit-heading">
@@ -83,7 +98,16 @@ export default function AdminGroupOffers({ token, groups, applications }) {
           </span>}
         </div>
         {existing
-          ? <p className="muted">Angebot #{existing.id} · {existing.unit_ids.length} angebotene Lektion(en). {existing.status === 'accepted' ? 'Die Lektionen sind verbindlich besetzt.' : 'Antwortstatus siehe oben.'}</p>
+          ? <div className="teaching-existing-offer">
+              <p className="muted">Angebot #{existing.id} · {existing.unit_ids.length} angebotene Lektion(en). {existing.status === 'accepted' ? 'Die Lektionen sind verbindlich besetzt.' : 'Antwortstatus siehe oben.'}</p>
+              <ul className="teaching-offered-units">{(existing.units || []).map((unit) => <li key={unit.id}>
+                {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level}
+              </li>)}</ul>
+              {existing.status === 'offered' && <button type="button" className="secondary" disabled={busyId !== null}
+                onClick={() => cancel(existing)}>
+                {busyId === existing.application_id ? 'Wird zurückgezogen …' : 'Offenes Angebot zurückziehen'}
+              </button>}
+            </div>
           : application.status === 'pending' && group?.status === 'open'
             ? <>
               <p className="muted">Wähle die Lektionen aus, die du tatsächlich anbieten möchtest:</p>
