@@ -41,7 +41,7 @@ export default function TeacherGroupOffers({ token, subjects }) {
     setNotice('')
     try {
       await apiRequest(`/assignment-groups/offers/${offerId}/${action}`, {
-        token, method: 'POST',
+        token, method: 'POST', body: JSON.stringify({ expected_version: offerId && offers.find((item) => item.id === offerId)?.version }),
       })
       await reload()
       setNotice(action === 'accept'
@@ -70,7 +70,7 @@ export default function TeacherGroupOffers({ token, subjects }) {
           const group = groups.find((item) => item.id === offer.group_id)
           return <article className="teaching-offer-card" key={offer.id}>
             <div className="teaching-group-item-header">
-              <h3>Angebot #{offer.id} · {group?.title || `Gruppe #${offer.group_id}`}</h3>
+              <h3>Angebot #{offer.id} · Version {offer.version} · {group?.title || `Gruppe #${offer.group_id}`}</h3>
               <span className={'status ' + (offer.status === 'accepted' ? 'filled' : 'open')}>
                 {statusText[offer.status] || offer.status}
               </span>
@@ -83,6 +83,13 @@ export default function TeacherGroupOffers({ token, subjects }) {
                 : `Lektion #${unitId}`}
               </li>
             })}</ul>
+            {offer.history?.length > 0 && <details className="teaching-offer-history">
+              <summary>Frühere Angebotsversionen ({offer.history.length})</summary>
+              <ol>{offer.history.map((previous) => <li key={previous.version}>
+                Version {previous.version} · {previous.status === 'declined' ? 'Abgelehnt' : previous.status === 'cancelled' ? 'Zurückgezogen' : previous.status} · {previous.unit_ids.length} Lektion(en)
+                {previous.note && <span> · {previous.note}</span>}
+              </li>)}</ol>
+            </details>}
             {offer.status === 'offered' && <div className="teaching-offer-actions">
               <button type="button" className="primary" disabled={busyId !== null}
                 onClick={() => respond(offer.id, 'accept')}>
