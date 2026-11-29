@@ -34,3 +34,10 @@ export function validateTeachingUnitGroup(title, units) {
   }
   return ''
 }
+
+
+/** UI hint only: server verifies qualification scopes again on submission. */
+export function hasVerifiedLessonScope(unit, scopes = []) {
+  const level = unit.grade_level.startsWith('KG') ? 'kg' : 'primary'
+  return scopes.some((scope) => scope.subject_id === unit.subject_id && scope.school_level === level)
+}
