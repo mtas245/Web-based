@@ -80,3 +80,9 @@
 @media (max-width: 520px) {
   .teaching-status-list li { align-items: flex-start; flex-direction: column; gap: 6px; }
 }
+
+.teaching-group-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 620px) {
+  .teaching-group-toolbar { width: 100%; }
+  .teaching-group-toolbar button { flex: 1 1 100%; }
+}
