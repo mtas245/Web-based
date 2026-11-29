@@ -33,7 +33,7 @@ test('account validation rejects mismatched passwords', () => {
 test('education validation checks student semester', () => {
   const example = data()
   example.teacher_type = 'student'
-  assert.match(checkRegistrationStep(1, example), /Semester/)
+  assert.match(checkRegistrationStep(1, example), /Studiensemester/)
   example.study_semester = '3'
   assert.equal(checkRegistrationStep(1, example), '')
 })
