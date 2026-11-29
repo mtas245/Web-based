@@ -1,0 +1,171 @@
+"""Regression tests for new multi-lesson groups and school boundaries."""
+from datetime import date, timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine, select
+
+from main import app
+from core.security import create_access_token
+from database import get_db
+from models.user import User, Role
+from models.school import School
+from models.subject import Subject
+from models.request import SubstituteRequest
+from models.application import Application
+from models.teaching_unit import AssignmentGroup, TeachingUnit
+from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES, VERSION
+
+
+def token(identifier):
+    return {"Authorization": "Bearer " + create_access_token({"sub": str(identifier)})}
+
+
+@pytest.fixture
+def groups_api():
+    engine = create_engine("sqlite://", poolclass=StaticPool,
+                           connect_args={"check_same_thread": False})
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as db:
+        a, b = School(name="North School", city="Basel"), School(name="South School", city="Bern")
+        db.add_all([a, b])
+        db.flush()
+        admin_a = User(full_name="Admin A", email="aa@school.test", hashed_password="x",
+                       role=Role.ADMIN, school_id=a.id, is_approved=True)
+        admin_b = User(full_name="Admin B", email="bb@school.test", hashed_password="x",
+                       role=Role.ADMIN, school_id=b.id, is_approved=True)
+        teacher = User(full_name="Teacher", email="teacher@school.test", hashed_password="x",
+                       role=Role.TEACHER, is_approved=True)
+        math = Subject(name="Mathematics", level="primary", grades="1-6")
+        kg = Subject(name="Movement", level="kg", grades="KG")
+        db.add_all([admin_a, admin_b, teacher, math, kg])
+        db.commit()
+        ids = {"a": admin_a.id, "b": admin_b.id, "teacher": teacher.id,
+               "math": math.id, "kg": kg.id}
+
+    def db_override():
+        with Session(engine) as db:
+            yield db
+    app.dependency_overrides[get_db] = db_override
+    client = TestClient(app)
+    try:
+        yield client, engine, ids
+    finally:
+        client.close()
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def group_payload(ids):
+    future = (date.today() + timedelta(days=8)).isoformat()
+    return {
+        "title": "Three morning lessons",
+        "note": "Demo group",
+        "units": [
+            {"date": future, "grade_level": "3a", "subject_id": ids["math"],
+             "start_time": "08:00", "end_time": "08:45"},
+            {"date": future, "grade_level": "3a", "subject_id": ids["math"],
+             "start_time": "09:00", "end_time": "09:45"},
+            {"date": future, "grade_level": "KG1", "subject_id": ids["kg"],
+             "start_time": "10:00", "end_time": "10:45"},
+        ],
+    }
+
+
+def test_create_group_is_atomic_and_visible_to_own_school_and_teachers(groups_api):
+    client, engine, ids = groups_api
+    posted = client.post("/api/v1/assignment-groups/", headers=token(ids["a"]),
+                         json=group_payload(ids))
+    assert posted.status_code == 201, posted.text
+    data = posted.json()
+    assert data["status"] == "open"
+    assert len(data["units"]) == 3
+    assert [u["position"] for u in data["units"]] == [1, 2, 3]
+    assert data["school_name"] == "North School"
+    assert len(client.get("/api/v1/assignment-groups/", headers=token(ids["a"])).json()) == 1
+    assert client.get("/api/v1/assignment-groups/", headers=token(ids["b"])).json() == []
+    assert client.get("/api/v1/assignment-groups/open", headers=token(ids["teacher"])).status_code == 200
+    assert len(client.get("/api/v1/assignment-groups/open", headers=token(ids["teacher"])).json()) == 1
+    assert client.get(f"/api/v1/assignment-groups/{data['id']}", headers=token(ids["b"])).status_code == 404
+    assert client.post("/api/v1/assignment-groups/", headers=token(ids["teacher"]),
+                       json=group_payload(ids)).status_code == 403
+    assert client.get("/api/v1/assignment-groups/").status_code == 401
+    with Session(engine) as db:
+        assert len(db.exec(select(TeachingUnit)).all()) == 3
+        assert db.exec(select(SubstituteRequest)).all() == []
+        assert db.exec(select(Application)).all() == []
+
+
+@pytest.mark.parametrize("change", ["overlap", "inverted", "mismatched_stage", "missing_time", "past", "empty"])
+def test_invalid_groups_leave_no_group_or_units(groups_api, change):
+    client, engine, ids = groups_api
+    payload = group_payload(ids)
+    if change == "overlap":
+        payload["units"][1]["start_time"] = "08:30"
+    elif change == "inverted":
+        payload["units"][0]["end_time"] = "07:30"
+    elif change == "mismatched_stage":
+        payload["units"][0]["subject_id"] = ids["kg"]
+    elif change == "missing_time":
+        del payload["units"][0]["end_time"]
+    elif change == "past":
+        payload["units"][0]["date"] = "2000-01-01"
+    elif change == "empty":
+        payload["units"] = []
+    response = client.post("/api/v1/assignment-groups/", headers=token(ids["a"]), json=payload)
+    assert response.status_code == 422, response.text
+    with Session(engine) as db:
+        assert db.exec(select(AssignmentGroup)).all() == []
+        assert db.exec(select(TeachingUnit)).all() == []
+
+
+def test_school_can_close_group_and_teacher_no_longer_sees_it(groups_api):
+    client, _, ids = groups_api
+    created = client.post("/api/v1/assignment-groups/", headers=token(ids["a"]),
+                          json=group_payload(ids)).json()
+    path = f"/api/v1/assignment-groups/{created['id']}/close"
+    assert client.patch(path, headers=token(ids["b"])).status_code == 404
+    closed = client.patch(path, headers=token(ids["a"]))
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "closed"
+    assert all(unit["status"] == "closed" for unit in closed.json()["units"])
+    assert client.patch(path, headers=token(ids["a"])).status_code == 409
+    assert client.get("/api/v1/assignment-groups/open",
+                      headers=token(ids["teacher"])).json() == []
+
+
+def test_unit_migration_preserves_existing_single_request_and_is_idempotent(tmp_path):
+    from models.verification import TeacherOnboarding
+    from services.schema_migrations import TABLES as VERIFICATION_TABLES
+    engine = create_engine("sqlite:///" + str(tmp_path / "existing.db"))
+    excluded = set(TABLES) | set(VERIFICATION_TABLES) | {TeacherOnboarding.__table__}
+    SQLModel.metadata.create_all(engine, tables=[
+        table for table in SQLModel.metadata.sorted_tables if table not in excluded
+    ])
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO school (name, city) VALUES ('Demo School', 'Basel')"
+        ))
+        connection.execute(text(
+            "INSERT INTO user (full_name,email,hashed_password,role,is_approved,created_at,school_id) "
+            "VALUES ('Existing Admin','existing@test.invalid','x','admin',1,CURRENT_TIMESTAMP,1)"
+        ))
+        connection.execute(text(
+            "INSERT INTO subject (name,level,grades) VALUES ('Math','primary','1-6')"
+        ))
+        connection.execute(text(
+            "INSERT INTO substituterequest "
+            "(date,grade_level,subject_id,status,created_by,school_id,created_at) "
+            "VALUES ('2099-12-01','3a',1,'open',1,1,CURRENT_TIMESTAMP)"
+        ))
+    apply_teaching_units_v1(engine)
+    apply_teaching_units_v1(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=:version"
+        ), {"version": VERSION}).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM substituterequest")).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM teachingunit")).scalar_one() == 0
+    engine.dispose()
