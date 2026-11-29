@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 import AdminGroupOffers from './AdminGroupOffers'
-import { blankTeachingUnit, validateTeachingUnitGroup, localISODate } from './teaching-unit-utils'
+import { blankTeachingUnit, validateTeachingUnitGroup, localISODate, summarizeUnitStatuses, teachingUnitStatusLabel } from './teaching-unit-utils'
 import './teaching-units.css'
 
 function lessonSummary(unit, nameOf) {
@@ -169,6 +169,7 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
       : groups.length ? <div className="teaching-group-list">{groups.map((group) => <article className="teaching-group-item" key={group.id}>
         <div className="teaching-group-item-header">
           <div><h3>{group.title}</h3><p className="muted">{group.units.length} Lektion(en) · {group.school_name || 'Schule'}</p>
+            <p className="teaching-group-progress">{summarizeUnitStatuses(group.units).filled} von {group.units.length} Lektionen besetzt · {summarizeUnitStatuses(group.units).open} offen</p>
             {group.note && <p className="muted">{group.note}</p>}
           </div>
           <div className="teaching-group-item-actions"><span className={'status ' + (group.status === 'open' ? 'open' : 'closed')}>
@@ -177,7 +178,7 @@ export default function AdminTeachingUnits({ token, grades, subjects }) {
               onClick={() => closeGroup(group.id)}>Gruppe schliessen</button>}
           </div>
         </div>
-        <ol className="teaching-unit-list">{group.units.map((unit) => <li key={unit.id}>{lessonSummary(unit, subjectName)}</li>)}</ol>
+        <ol className="teaching-unit-list teaching-status-list">{group.units.map((unit) => <li key={unit.id}><span>{lessonSummary(unit, subjectName)}</span><span className={`status ${unit.status}`}>{teachingUnitStatusLabel(unit.status)}</span></li>)}</ol>
         <div className="teaching-group-applications"><h4>Teilbewerbungen · {groupApplications.filter((app) => app.group_id === group.id).length}</h4>
           {groupApplications.filter((app) => app.group_id === group.id).map((app) => <div key={app.id} className="teaching-group-app-entry">
             <strong>{app.teacher_name || 'Lehrperson #' + app.teacher_id}</strong> · {app.unit_ids.length} Lektion(en) · {app.status === 'pending' ? 'Ausstehend' : app.status}
