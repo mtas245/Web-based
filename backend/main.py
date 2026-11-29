@@ -4,8 +4,9 @@ from fastapi.staticfiles import StaticFiles
 import os
 
 from database import create_db_and_tables
-from routers import auth, requests, applications, subjects, teachers, dashboard, profile, schools
+from routers import auth, requests, applications, subjects, teachers, dashboard, profile, schools, verification
 from models.school import School  # noqa: F401 - register SQLModel metadata
+from models import verification as verification_models  # noqa: F401
 
 app = FastAPI(
     title="EduSub API",
@@ -37,6 +38,7 @@ app.include_router(teachers.router,     prefix=PREFIX)
 app.include_router(dashboard.router,    prefix=PREFIX)
 app.include_router(profile.router,      prefix=PREFIX)
 app.include_router(schools.router,      prefix=PREFIX)
+app.include_router(verification.router, prefix=PREFIX)
 
 
 @app.on_event("startup")
