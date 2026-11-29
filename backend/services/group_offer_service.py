@@ -242,9 +242,9 @@ def cancel_pending_offer(db: Session, school_id: int, offer_id: int) -> GroupOff
     try:
         # No-op UPDATE still obtains the SQLite writer lock and causes the
         # subsequent state read to observe the latest committed transition.
-        db.exec(
+        db.execute(
             text("UPDATE groupoffer SET status = status WHERE id = :id"),
-            params={"id": offer_id},
+            {"id": offer_id},
         )
         db.expire_all()
         offer = db.get(GroupOffer, offer_id)
