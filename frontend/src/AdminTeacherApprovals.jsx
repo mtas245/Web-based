@@ -1,12 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
+import { validReview } from './verification-utils'
 import './verification.css'
-
-export function validReview(decision, scopes, note) {
-  if (decision === 'verified' && !scopes.length) return 'Wähle mindestens eine geprüfte Fach-/Schulstufenfreigabe.'
-  if (decision !== 'verified' && !note.trim()) return 'Bitte begründe den Prüfentscheid.'
-  return ''
-}
 
 /** Platform-only verification review; no legacy boolean approval action. */
 export default function AdminTeacherApprovals({ token, onPendingCountChange }) {
