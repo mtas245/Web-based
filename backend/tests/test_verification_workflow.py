@@ -1,5 +1,6 @@
 """Integration tests for the first EduSub v2 verification workflow slice."""
 import pytest
+from datetime import date, timedelta
 from fastapi.testclient import TestClient
 from sqlmodel import SQLModel, Session, create_engine, select
 from sqlalchemy.pool import StaticPool
@@ -9,6 +10,8 @@ from database import get_db
 from core.security import create_access_token
 from models.user import User, Role
 from models.subject import Subject
+from models.request import SubstituteRequest
+from services import request_service
 from models.verification import (
     AccountStatus, TeacherVerification, VerificationReview,
     VerificationStatus, VerifiedQualification, QualificationStatus,
@@ -161,3 +164,41 @@ def test_suspension_blocks_existing_tokens_and_submission(verification_api):
     )
     assert reactivated.status_code == 200
     assert client.get("/api/v1/auth/me", headers=auth(ids["teacher"])).status_code == 200
+
+
+def test_application_rejects_unverified_subject_scope(verification_api):
+    client, engine, ids = verification_api
+    submit_with_proof(client, ids)
+    reviewer = auth(ids["reviewer"])
+    approved = client.post(
+        f"/api/v1/verification/{ids['teacher']}/review",
+        headers=reviewer,
+        json={
+            "decision": "verified",
+            "scopes": [{"subject_id": ids["subject"], "school_level": "primary"}],
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    with Session(engine) as db:
+        other_subject = Subject(name="German", level="primary", grades="1-6")
+        db.add(other_subject)
+        db.flush()
+        allowed = SubstituteRequest(
+            date=date.today() + timedelta(days=7),
+            grade_level="3a", subject_id=ids["subject"], time_slot="09:00-10:00",
+            created_by=ids["school_admin"],
+        )
+        blocked = SubstituteRequest(
+            date=date.today() + timedelta(days=7),
+            grade_level="3a", subject_id=other_subject.id, time_slot="11:00-12:00",
+            created_by=ids["school_admin"],
+        )
+        db.add_all([allowed, blocked])
+        db.commit()
+        db.refresh(allowed)
+        db.refresh(blocked)
+        assert request_service.apply_for_request(allowed.id, ids["teacher"], db).id is not None
+        from fastapi import HTTPException
+        with pytest.raises(HTTPException) as exc:
+            request_service.apply_for_request(blocked.id, ids["teacher"], db)
+        assert exc.value.status_code == 403
