@@ -16,7 +16,7 @@ from models.subject import Subject
 from models.request import SubstituteRequest, RequestStatus
 from models.application import Application, ApplicationStatus
 from models.group_application import GroupApplication, GroupApplicationUnit
-from models.group_offer import GroupOffer, GroupOfferUnit, TeachingUnitPlacement, OfferStatus
+from models.group_offer import GroupOffer, GroupOfferUnit, GroupOfferHistory, TeachingUnitPlacement, OfferStatus
 from models.verification import TeacherVerification, VerifiedQualification, VerificationStatus, QualificationStatus
 from models.teaching_unit import AssignmentGroup, TeachingUnit
 from services.teaching_unit_migrations import apply_teaching_units_v1, TABLES, VERSION
@@ -664,3 +664,133 @@ def test_offer_cancel_not_usable_for_foreign_school_even_if_offer_missing(groups
         "/api/v1/assignment-groups/offers/999999/cancel",
         headers=token(ids["a"]),
     ).status_code == 404
+
+
+def test_declined_offer_can_be_replaced_preserving_old_version(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    first_id, second_id = app["unit_ids"]
+    first_response = make_offer(client, ids, app, [first_id])
+    assert first_response.status_code == 201, first_response.text
+    first = first_response.json()
+    assert first["version"] == 1
+    declined = client.post(
+        f"/api/v1/assignment-groups/offers/{first['id']}/decline",
+        headers=token(ids["teacher"]),
+    )
+    assert declined.status_code == 200, declined.text
+
+    reoffered = make_offer(client, ids, app, [second_id])
+    assert reoffered.status_code == 201, reoffered.text
+    current = reoffered.json()
+    assert current["id"] == first["id"]
+    assert current["version"] == 2
+    assert current["status"] == "offered"
+    assert current["unit_ids"] == [second_id]
+    assert current["history"][0]["version"] == 1
+    assert current["history"][0]["status"] == "declined"
+    assert current["history"][0]["unit_ids"] == [first_id]
+    with Session(engine) as db:
+        assert len(db.exec(select(GroupOffer)).all()) == 1
+        assert len(db.exec(select(GroupOfferHistory)).all()) == 1
+        assert len(db.exec(select(GroupOfferUnit)).all()) == 1
+    accepted = client.post(
+        f"/api/v1/assignment-groups/offers/{first['id']}/accept",
+        json={"expected_version": 2}, headers=token(ids["teacher"]),
+    )
+    assert accepted.status_code == 200, accepted.text
+    assert accepted.json()["status"] == "accepted"
+    with Session(engine) as db:
+        assert db.get(TeachingUnit, first_id).status == "open"
+        assert db.get(TeachingUnit, second_id).status == "filled"
+
+
+def test_old_page_cannot_accept_reoffered_version(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    first = make_offer(client, ids, app, [app["unit_ids"][0]]).json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{first['id']}/decline",
+        headers=token(ids["teacher"]),
+    ).status_code == 200
+    new_offer = make_offer(client, ids, app, [app["unit_ids"][1]]).json()
+    assert new_offer["version"] == 2
+    path = f"/api/v1/assignment-groups/offers/{first['id']}/accept"
+    assert client.post(path, headers=token(ids["teacher"])).status_code == 409
+    assert client.post(path, json={"expected_version": 1},
+                       headers=token(ids["teacher"])).status_code == 409
+    with Session(engine) as db:
+        assert db.get(GroupOffer, first["id"]).status == OfferStatus.OFFERED
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+
+
+def test_cancelled_offer_can_be_reoffered_but_accepted_cannot(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    first = make_offer(client, ids, app, [app["unit_ids"][0]]).json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{first['id']}/cancel",
+        headers=token(ids["a"]),
+    ).status_code == 200
+    second = make_offer(client, ids, app, [app["unit_ids"][1]])
+    assert second.status_code == 201, second.text
+    current = second.json()
+    assert current["history"][0]["status"] == "cancelled"
+    assert current["history"][0]["unit_ids"] == [app["unit_ids"][0]]
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{current['id']}/accept",
+        json={"expected_version": 2}, headers=token(ids["teacher"]),
+    ).status_code == 200
+    assert make_offer(client, ids, app, [app["unit_ids"][0]]).status_code == 409
+
+
+def test_reoffer_cannot_extend_original_applied_lessons(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    app = apply_to_demo_group(client, engine, ids, group)
+    initial = make_offer(client, ids, app, [app["unit_ids"][0]]).json()
+    assert client.post(
+        f"/api/v1/assignment-groups/offers/{initial['id']}/decline",
+        headers=token(ids["teacher"]),
+    ).status_code == 200
+    unavailable = make_offer(client, ids, app, [group["units"][2]["id"]])
+    assert unavailable.status_code == 422
+    with Session(engine) as db:
+        assert db.get(GroupOffer, initial["id"]).version == 1
+        assert db.exec(select(GroupOfferHistory)).all() == []
+
+
+def test_offer_history_migration_is_repeatable_and_preserves_first_offer(tmp_path):
+    from services.group_offer_history_migrations import apply_group_offer_history_v1, VERSION
+    from services.group_offer_migrations import TABLES as OFFER_TABLES
+    from models.group_offer import GroupOfferHistory
+    from sqlalchemy import inspect
+    engine = create_engine("sqlite:///" + str(tmp_path / "historical-offers.db"))
+    with engine.begin() as connection:
+        connection.execute(text(
+            "CREATE TABLE groupoffer (id INTEGER PRIMARY KEY, application_id INTEGER NOT NULL,"
+            " group_id INTEGER NOT NULL, teacher_id INTEGER NOT NULL,"
+            " offered_by INTEGER NOT NULL, status VARCHAR NOT NULL,"
+            " note VARCHAR, created_at DATETIME NOT NULL, responded_at DATETIME)"
+        ))
+        connection.execute(text(
+            "INSERT INTO groupoffer VALUES "
+            "(3, 21, 4, 8, 9, 'declined', 'old offer', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        ))
+    apply_group_offer_history_v1(engine)
+    apply_group_offer_history_v1(engine)
+    with engine.connect() as connection:
+        assert "version" in {col["name"] for col in inspect(connection).get_columns("groupoffer")}
+        assert connection.execute(text("SELECT version FROM groupoffer WHERE id=3")).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM groupoffer")).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=:v"),
+                                  {"v": VERSION}).scalar_one() == 1
+        assert connection.execute(text("SELECT COUNT(*) FROM groupofferhistory")).scalar_one() == 0
+    engine.dispose()
