@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlmodel import Session, select
 
 from models.user import User, Role
+from models.verification import AccountStatus, UserAccountState
 from models.subject import UserSubject
 from core.security import hash_password, verify_password, create_access_token
 from schemas.auth import RegisterRequest, TokenResponse
@@ -62,6 +63,10 @@ def authenticate_user(email: str, password: str, db: Session) -> TokenResponse:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
         )
+
+    account = db.get(UserAccountState, user.id)
+    if account is not None and account.status == AccountStatus.SUSPENDED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
 
     # Authentication proves identity, not permission to apply for assignments.
     # require_teacher still rejects unapproved teachers for protected workflows.
