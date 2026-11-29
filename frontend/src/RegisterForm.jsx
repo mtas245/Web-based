@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { apiRequest } from './api'
 
-/** Public registration; new teachers must be approved before signing in. */
+/** Public registration; account access is available before teaching approval. */
 export default function RegisterForm({ onBack }) {
   const [data, setData] = useState({ full_name: '', email: '', phone: '', password: '', confirm: '' })
   const [busy, setBusy] = useState(false)
@@ -42,7 +42,7 @@ export default function RegisterForm({ onBack }) {
     }
   }
 
-  if (registered) return <div className="registration-result" role="status"><div className="pill">Registrierung eingereicht</div><h2>Vielen Dank!</h2><p className="muted">Dein Konto wurde erstellt und wartet auf die Freigabe durch einen Administrator. Erst danach kannst du dich anmelden.</p><button className="primary full" onClick={onBack}>Zur Anmeldung</button></div>
+  if (registered) return <div className="registration-result" role="status"><div className="pill">Registrierung eingereicht</div><h2>Vielen Dank!</h2><p className="muted">Dein Konto wurde erstellt. Du kannst dich jetzt anmelden und den Prüfstatus einsehen. Bewerbungen sind erst nach der Qualifikationsfreigabe möglich.</p><button className="primary full" onClick={onBack}>Zur Anmeldung</button></div>
 
   return <div className="registration-form"><span className="pill">Lehrperson registrieren</span><h2>Neues Konto erstellen</h2><p className="muted">Bitte verwende für unsere lokale Demo nur Testdaten.</p><form className="stack" onSubmit={submit}>
     <label>Vollständiger Name<input autoComplete="name" value={data.full_name} onChange={(event) => update('full_name', event.target.value)} required /></label>
