@@ -5,6 +5,7 @@ offer status first to acquire SQLite's single-writer lock before checking
 confirmed placements, then commit all allocations in one transaction.
 """
 from datetime import datetime
+import json
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -12,13 +13,13 @@ from sqlalchemy import text
 from sqlmodel import Session, select
 
 from models.group_application import GroupApplication, GroupApplicationUnit, GroupApplicationStatus
-from models.group_offer import GroupOffer, GroupOfferUnit, TeachingUnitPlacement, OfferStatus
+from models.group_offer import GroupOffer, GroupOfferUnit, GroupOfferHistory, TeachingUnitPlacement, OfferStatus
 from models.teaching_unit import AssignmentGroup, AssignmentGroupStatus, TeachingUnit, TeachingUnitStatus
 from models.user import User
 from models.verification import TeacherVerification, VerificationStatus
 from models.request import SubstituteRequest
 from models.application import Application, ApplicationStatus
-from schemas.group_offer import GroupOfferRead
+from schemas.group_offer import GroupOfferRead, GroupOfferHistoryRead
 from schemas.teaching_unit import TeachingUnitRead
 from services.verification_service import scopes_for
 
@@ -35,14 +36,24 @@ def serialize(db: Session, offer: GroupOffer) -> GroupOfferRead:
     teacher = db.get(User, offer.teacher_id)
     unit_ids = _offer_units(db, offer.id)
     units = [db.get(TeachingUnit, unit_id) for unit_id in unit_ids]
+    previous = db.exec(
+        select(GroupOfferHistory).where(GroupOfferHistory.offer_id == offer.id)
+        .order_by(GroupOfferHistory.version)
+    ).all()
     return GroupOfferRead(
         id=offer.id, application_id=offer.application_id,
+        version=offer.version,
         group_id=offer.group_id, teacher_id=offer.teacher_id,
         teacher_name=teacher.full_name if teacher else "Unknown teacher",
         offered_by=offer.offered_by, status=offer.status, note=offer.note,
         created_at=offer.created_at, responded_at=offer.responded_at,
         unit_ids=unit_ids,
         units=[TeachingUnitRead.model_validate(unit, from_attributes=True) for unit in units if unit is not None],
+        history=[GroupOfferHistoryRead(
+            version=item.version, status=item.status, offered_by=item.offered_by,
+            note=item.note, created_at=item.created_at, responded_at=item.responded_at,
+            unit_ids=json.loads(item.unit_ids_json),
+        ) for item in previous],
     )
 
 
@@ -58,8 +69,11 @@ def create_offer(db: Session, school_id: int, admin_id: int,
         raise HTTPException(409, detail="Group or application is not open")
     if not unit_ids or len(unit_ids) > 20 or len(unit_ids) != len(set(unit_ids)):
         raise HTTPException(422, detail="Choose 1 to 20 distinct lessons")
-    if db.exec(select(GroupOffer).where(GroupOffer.application_id == application_id)).first():
-        raise HTTPException(409, detail="An offer already exists for this application")
+    previous_offer = db.exec(
+        select(GroupOffer).where(GroupOffer.application_id == application_id)
+    ).first()
+    if previous_offer and previous_offer.status not in (OfferStatus.CANCELLED, OfferStatus.DECLINED):
+        raise HTTPException(409, detail="Only a declined or cancelled offer may be replaced")
 
     requested = set(unit_ids)
     applied = set(db.exec(
@@ -80,11 +94,38 @@ def create_offer(db: Session, school_id: int, admin_id: int,
         )).first():
             raise HTTPException(409, detail="Lesson has already been assigned")
     try:
-        offer = GroupOffer(
-            application_id=application_id, group_id=group.id,
-            teacher_id=application.teacher_id, offered_by=admin_id,
-            status=OfferStatus.OFFERED, note=note.strip() if note else None,
-        )
+        if previous_offer:
+            # Lock/recheck before changing the current version, so retries cannot
+            # resurrect a just-accepted offer or overwrite concurrent changes.
+            db.execute(text("UPDATE groupoffer SET status = status WHERE id = :id"), {"id": previous_offer.id})
+            db.expire_all()
+            offer = db.get(GroupOffer, previous_offer.id)
+            if offer.status not in (OfferStatus.CANCELLED, OfferStatus.DECLINED):
+                raise HTTPException(409, detail="Offer was changed by another user")
+            old_unit_ids = _offer_units(db, offer.id)
+            db.add(GroupOfferHistory(
+                offer_id=offer.id, version=offer.version, status=offer.status,
+                offered_by=offer.offered_by, note=offer.note,
+                created_at=offer.created_at, responded_at=offer.responded_at,
+                unit_ids_json=json.dumps(old_unit_ids),
+            ))
+            for link in db.exec(
+                select(GroupOfferUnit).where(GroupOfferUnit.offer_id == offer.id)
+            ).all():
+                db.delete(link)
+            db.flush()
+            offer.version += 1
+            offer.status = OfferStatus.OFFERED
+            offer.note = note.strip() if note else None
+            offer.offered_by = admin_id
+            offer.created_at = datetime.utcnow()
+            offer.responded_at = None
+        else:
+            offer = GroupOffer(
+                application_id=application_id, group_id=group.id,
+                teacher_id=application.teacher_id, offered_by=admin_id,
+                status=OfferStatus.OFFERED, note=note.strip() if note else None,
+            )
         db.add(offer)
         db.flush()
         for unit_id in unit_ids:
@@ -93,7 +134,7 @@ def create_offer(db: Session, school_id: int, admin_id: int,
         return serialize(db, offer)
     except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(409, detail="An offer already exists") from exc
+        raise HTTPException(409, detail="Offer version already exists or conflicts") from exc
     except Exception:
         db.rollback()
         raise
@@ -145,12 +186,17 @@ def _assert_no_confirmed_overlap(db: Session, teacher_id: int, units: list[Teach
                 raise HTTPException(409, detail="Teacher has a conflicting confirmed legacy assignment")
 
 
-def respond_to_offer(db: Session, teacher_id: int, offer_id: int, accept: bool) -> GroupOfferRead:
+def respond_to_offer(db: Session, teacher_id: int, offer_id: int, accept: bool, expected_version: int | None = None) -> GroupOfferRead:
     offer = db.get(GroupOffer, offer_id)
     if offer is None or offer.teacher_id != teacher_id:
         raise HTTPException(404, detail="Offer not found")
     if offer.status != OfferStatus.OFFERED:
         raise HTTPException(409, detail="Offer already processed")
+    # First-version clients remain compatible; all reoffers require a version.
+    if (expected_version is None and offer.version > 1) or (
+        expected_version is not None and expected_version != offer.version
+    ):
+        raise HTTPException(409, detail="Offer version changed; refresh before responding")
     group = db.get(AssignmentGroup, offer.group_id)
     if group is None or group.status != AssignmentGroupStatus.OPEN:
         raise HTTPException(409, detail="Assignment group is no longer open")
