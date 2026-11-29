@@ -11,21 +11,14 @@ def test_jwt_round_trip_has_expected_issuer_audience_and_expiry(monkeypatch):
     monkeypatch.setenv("EDUSUB_JWT_SECRET_KEY", "testing-key-" + "z" * 48)
     monkeypatch.setenv("EDUSUB_ENV", "development")
     key = security._load_signing_key()
-    token = jwt.encode(
-        {
-            "sub": "17",
-            "iss": security.JWT_ISSUER,
-            "aud": security.JWT_AUDIENCE,
-            "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
-        },
-        key,
-        algorithm=security.ALGORITHM,
-    )
-    decoded = jwt.decode(
-        token, key, algorithms=[security.ALGORITHM],
-        issuer=security.JWT_ISSUER, audience=security.JWT_AUDIENCE,
-    )
+    monkeypatch.setattr(security, "SECRET_KEY", key)
+    token = security.create_access_token({"sub": "17"}, timedelta(minutes=5))
+    decoded = security.decode_token(token)
+    assert decoded is not None
     assert decoded["sub"] == "17"
+    assert decoded["iss"] == security.JWT_ISSUER
+    assert decoded["aud"] == security.JWT_AUDIENCE
+    assert "exp" in decoded
 
 
 def test_decoder_rejects_wrong_audience_and_expired_token():
