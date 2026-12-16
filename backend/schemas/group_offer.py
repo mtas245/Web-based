@@ -29,6 +29,17 @@ class GroupOfferHistoryRead(BaseModel):
     units: list[TeachingUnitRead]
 
 
+class AcceptedAssignmentCancellationRead(BaseModel):
+    cancelled_by: int
+    reason: str
+    cancelled_at: datetime
+    unit_ids: list[int]
+
+
+class AcceptedAssignmentCancellationRequest(BaseModel):
+    reason: str = Field(min_length=10, max_length=1000)
+
+
 class GroupOfferRead(BaseModel):
     id: int
     application_id: int
@@ -44,3 +55,4 @@ class GroupOfferRead(BaseModel):
     unit_ids: list[int]
     units: list[TeachingUnitRead]
     history: list[GroupOfferHistoryRead]
+    assignment_cancellation: Optional[AcceptedAssignmentCancellationRead] = None
