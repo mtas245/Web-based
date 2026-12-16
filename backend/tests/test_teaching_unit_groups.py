@@ -856,3 +856,84 @@ def test_reoffer_remains_school_scoped_and_stale_decline_is_rejected(groups_api)
     with Session(engine) as db:
         assert db.get(GroupOffer, original["id"]).status == OfferStatus.DECLINED
         assert db.exec(select(TeachingUnitPlacement)).all() == []
+
+
+# ── Explicit cancellation of accepted assignments (final workflow) ────────────
+
+def test_school_can_cancel_whole_future_accepted_assignment_with_audit(groups_api):
+    from models.group_offer import AcceptedAssignmentCancellation
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    application = apply_to_demo_group(client, engine, ids, group)
+    unit_id = application["unit_ids"][0]
+    offered = make_offer(client, ids, application, [unit_id]).json()
+    offer_id = offered["id"]
+    accept_url = f"/api/v1/assignment-groups/offers/{offer_id}/accept"
+    assert client.post(accept_url, headers=token(ids["teacher"])).status_code == 200
+    cancel_url = f"/api/v1/assignment-groups/offers/{offer_id}/cancel-accepted"
+    payload = {"reason": "Teacher reported a scheduling problem"}
+    assert client.post(cancel_url, headers=token(ids["b"]), json=payload).status_code == 404
+    assert client.post(cancel_url, headers=token(ids["teacher"]), json=payload).status_code == 403
+    assert client.post(cancel_url, json=payload).status_code == 401
+    assert client.post(cancel_url, headers=token(ids["a"]), json={"reason": "short"}).status_code == 422
+    result = client.post(cancel_url, headers=token(ids["a"]), json=payload)
+    assert result.status_code == 200, result.text
+    data = result.json()
+    assert data["status"] == "assignment_cancelled"
+    assert data["assignment_cancellation"]["reason"] == payload["reason"]
+    assert data["assignment_cancellation"]["unit_ids"] == [unit_id]
+    assert client.post(cancel_url, headers=token(ids["a"]), json=payload).status_code == 409
+    assert client.post(accept_url, headers=token(ids["teacher"])).status_code == 409
+    with Session(engine) as db:
+        assert db.get(TeachingUnit, unit_id).status == "open"
+        assert db.exec(select(TeachingUnitPlacement)).all() == []
+        audits = db.exec(select(AcceptedAssignmentCancellation)).all()
+        assert len(audits) == 1
+        assert audits[0].cancelled_by == ids["a"]
+        assert audits[0].teacher_id == ids["teacher"]
+    assert client.get("/api/v1/assignment-groups/offers/my", headers=token(ids["teacher"])).json()[0]["assignment_cancellation"]["reason"] == payload["reason"]
+    assert make_offer(client, ids, application, [unit_id]).status_code == 409
+
+
+def test_cancel_accepted_placement_refuses_inconsistent_or_past_lessons(groups_api):
+    client, engine, ids = groups_api
+    group = create_demo_group(client, ids)
+    grant_scope(engine, ids)
+    application = apply_to_demo_group(client, engine, ids, group)
+    unit_id = application["unit_ids"][0]
+    offer_id = make_offer(client, ids, application, [unit_id]).json()["id"]
+    assert client.post(f"/api/v1/assignment-groups/offers/{offer_id}/accept",
+                       headers=token(ids["teacher"])).status_code == 200
+    with Session(engine) as db:
+        unit = db.get(TeachingUnit, unit_id)
+        unit.date = date(2000, 1, 1)
+        db.add(unit)
+        db.commit()
+    result = client.post(
+        f"/api/v1/assignment-groups/offers/{offer_id}/cancel-accepted",
+        headers=token(ids["a"]),
+        json={"reason": "This should not cancel an already started lesson"},
+    )
+    assert result.status_code == 409
+    with Session(engine) as db:
+        assert db.get(TeachingUnit, unit_id).status == "filled"
+        assert len(db.exec(select(TeachingUnitPlacement)).all()) == 1
+
+
+def test_accepted_assignment_cancellation_migration_is_repeatable(tmp_path):
+    from services.accepted_assignment_cancellation_migrations import (
+        VERSION as CANCEL_VERSION, apply_accepted_assignment_cancellation_v1,
+    )
+    engine = create_engine("sqlite:///" + str(tmp_path / "cancellation.db"))
+    SQLModel.metadata.create_all(engine)
+    apply_accepted_assignment_cancellation_v1(engine)
+    apply_accepted_assignment_cancellation_v1(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=:version"
+        ), {"version": CANCEL_VERSION}).scalar_one() == 1
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM acceptedassignmentcancellation"
+        )).scalar_one() == 0
+    engine.dispose()
