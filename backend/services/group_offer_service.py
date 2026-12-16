@@ -13,13 +13,13 @@ from sqlalchemy import text
 from sqlmodel import Session, select
 
 from models.group_application import GroupApplication, GroupApplicationUnit, GroupApplicationStatus
-from models.group_offer import GroupOffer, GroupOfferUnit, GroupOfferHistory, TeachingUnitPlacement, OfferStatus
+from models.group_offer import GroupOffer, GroupOfferUnit, GroupOfferHistory, TeachingUnitPlacement, AcceptedAssignmentCancellation, OfferStatus
 from models.teaching_unit import AssignmentGroup, AssignmentGroupStatus, TeachingUnit, TeachingUnitStatus
 from models.user import User
 from models.verification import TeacherVerification, VerificationStatus
 from models.request import SubstituteRequest
 from models.application import Application, ApplicationStatus
-from schemas.group_offer import GroupOfferRead, GroupOfferHistoryRead
+from schemas.group_offer import GroupOfferRead, GroupOfferHistoryRead, AcceptedAssignmentCancellationRead
 from schemas.teaching_unit import TeachingUnitRead
 from services.verification_service import scopes_for
 
@@ -40,7 +40,19 @@ def serialize(db: Session, offer: GroupOffer) -> GroupOfferRead:
         select(GroupOfferHistory).where(GroupOfferHistory.offer_id == offer.id)
         .order_by(GroupOfferHistory.version)
     ).all()
+    cancellation = db.exec(
+        select(AcceptedAssignmentCancellation).where(
+            AcceptedAssignmentCancellation.offer_id == offer.id
+        )
+    ).first()
+    cancellation_read = (AcceptedAssignmentCancellationRead(
+        cancelled_by=cancellation.cancelled_by,
+        reason=cancellation.reason,
+        cancelled_at=cancellation.cancelled_at,
+        unit_ids=json.loads(cancellation.unit_ids_json),
+    ) if cancellation else None)
     return GroupOfferRead(
+        assignment_cancellation=cancellation_read,
         id=offer.id, application_id=offer.application_id,
         version=offer.version,
         group_id=offer.group_id, teacher_id=offer.teacher_id,
@@ -339,6 +351,73 @@ def cancel_pending_offer(db: Session, school_id: int, offer_id: int) -> GroupOff
     except Exception:
         db.rollback()
         raise
+
+
+def cancel_accepted_assignment(db: Session, school_id: int, admin_id: int,
+                               offer_id: int, reason: str) -> GroupOfferRead:
+    """Cancel a whole confirmed placement atomically, leaving an audit trail.
+
+    No partial cancellation: all confirmed lessons from the offer are released.
+    Never change historical offer rounds or silently delete their evidence.
+    """
+    if school_id is None:
+        raise HTTPException(403, detail="School required")
+    reason = reason.strip()
+    if len(reason) < 10 or len(reason) > 1000:
+        raise HTTPException(422, detail="Give a cancellation reason (10–1000 characters)")
+    try:
+        # Serialize against concurrent school changes by locking the offer row.
+        db.execute(text("UPDATE groupoffer SET status = status WHERE id = :id"), {"id": offer_id})
+        db.expire_all()
+        offer = db.get(GroupOffer, offer_id)
+        if offer is None:
+            raise HTTPException(404, detail="Offer not found")
+        group = db.get(AssignmentGroup, offer.group_id)
+        if group is None or group.school_id != school_id:
+            raise HTTPException(404, detail="Offer not found")
+        if offer.status != OfferStatus.ACCEPTED:
+            raise HTTPException(409, detail="Only confirmed offers may be cancelled")
+        unit_ids = _offer_units(db, offer.id)
+        if not unit_ids:
+            raise HTTPException(409, detail="Accepted offer has no lessons")
+        now = datetime.now()
+        placements = db.exec(select(TeachingUnitPlacement).where(
+            TeachingUnitPlacement.offer_id == offer.id
+        )).all()
+        if len(placements) != len(unit_ids) or {p.unit_id for p in placements} != set(unit_ids):
+            raise HTTPException(409, detail="Placement records are inconsistent")
+        units = [db.get(TeachingUnit, unit_id) for unit_id in unit_ids]
+        if any(unit is None or unit.status != TeachingUnitStatus.FILLED
+               or datetime.combine(unit.date, unit.start_time) <= now for unit in units):
+            raise HTTPException(409, detail="Only entirely future confirmed lessons may be cancelled")
+        if db.exec(select(AcceptedAssignmentCancellation).where(
+            AcceptedAssignmentCancellation.offer_id == offer.id
+        )).first():
+            raise HTTPException(409, detail="Assignment already cancelled")
+
+        db.add(AcceptedAssignmentCancellation(
+            offer_id=offer.id, cancelled_by=admin_id, teacher_id=offer.teacher_id,
+            reason=reason, unit_ids_json=json.dumps(unit_ids),
+        ))
+        for placement in placements:
+            db.delete(placement)
+        for unit in units:
+            unit.status = TeachingUnitStatus.OPEN if group.status == AssignmentGroupStatus.OPEN else TeachingUnitStatus.CLOSED
+            db.add(unit)
+        offer.status = OfferStatus.ASSIGNMENT_CANCELLED
+        db.add(offer)
+        db.commit()
+        return serialize(db, offer)
+    except HTTPException:
+        db.rollback()
+        raise
+    except (IntegrityError, OperationalError) as exc:
+        db.rollback()
+        raise HTTPException(409, detail="Cancellation conflicted with another change") from exc
+    except Exception:
+        db.rollback()
+        raise
+
 
 def offers_for_teacher(db: Session, teacher_id: int) -> list[GroupOfferRead]:
     offers = db.exec(
