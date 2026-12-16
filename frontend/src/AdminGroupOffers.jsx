@@ -71,7 +71,28 @@ export default function AdminGroupOffers({ token, groups, applications }) {
     finally { setBusyId(null) }
   }
 
-  const label = { offered: 'Angeboten', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Zurückgezogen' }
+  async function cancelAccepted(offer) {
+    if (!window.confirm('Alle bestätigten Lektionen dieses Angebots stornieren? Dies wird protokolliert und kann nicht rückgängig gemacht werden.')) return
+    const reason = window.prompt('Begründung der Stornierung (mindestens 10 Zeichen):')
+    if (reason === null) return
+    if (reason.trim().length < 10 || reason.trim().length > 1000) {
+      setError('Bitte eine Begründung mit 10 bis 1000 Zeichen eingeben.')
+      return
+    }
+    setBusyId(offer.application_id)
+    setError('')
+    setNotice('')
+    try {
+      await apiRequest(`/assignment-groups/offers/${offer.id}/cancel-accepted`, {
+        token, method: 'POST', body: JSON.stringify({ reason: reason.trim() }),
+      })
+      await reload()
+      setNotice('Der bestätigte Einsatz wurde storniert und protokolliert. Bitte Gruppen aktualisieren.')
+    } catch (err) { setError(err.message) }
+    finally { setBusyId(null) }
+  }
+
+  const label = { offered: 'Angeboten', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Zurückgezogen', assignment_cancelled: 'Einsatz storniert' }
   return <div className="teaching-offer-admin">
     <div className="teaching-unit-heading">
       <h3>Teilangebote</h3>
@@ -112,6 +133,14 @@ export default function AdminGroupOffers({ token, groups, applications }) {
                   </li>)}</ul>
                 </li>)}</ol>
               </details>}
+              {existing.assignment_cancellation && <p className="muted">
+                Storniert: {existing.assignment_cancellation.reason}
+              </p>}
+              {existing.status === 'accepted' && <button type="button" className="secondary"
+                disabled={busyId !== null}
+                onClick={() => cancelAccepted(existing)}>
+                {busyId === existing.application_id ? 'Wird storniert …' : 'Bestätigten Einsatz stornieren'}
+              </button>}
               {existing.status === 'offered' && <button type="button" className="secondary" disabled={busyId !== null}
                 onClick={() => cancel(existing)}>
                 {busyId === existing.application_id ? 'Wird zurückgezogen …' : 'Offenes Angebot zurückziehen'}
