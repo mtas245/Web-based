@@ -16,6 +16,7 @@ class OfferStatus(str, Enum):
     ACCEPTED = "accepted"
     DECLINED = "declined"
     CANCELLED = "cancelled"
+    ASSIGNMENT_CANCELLED = "assignment_cancelled"
 
 
 class GroupOffer(SQLModel, table=True):
@@ -69,3 +70,17 @@ class GroupOfferHistory(SQLModel, table=True):
     responded_at: Optional[datetime] = None
     unit_ids_json: str
     archived_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+
+class AcceptedAssignmentCancellation(SQLModel, table=True):
+    """Permanent audit record for cancellation of an accepted full offer."""
+    __table_args__ = (UniqueConstraint("offer_id", name="uq_cancelled_accepted_offer"),)
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    offer_id: int = Field(foreign_key="groupoffer.id", index=True)
+    cancelled_by: int = Field(foreign_key="user.id")
+    teacher_id: int = Field(foreign_key="user.id")
+    reason: str
+    unit_ids_json: str
+    cancelled_at: datetime = Field(default_factory=datetime.utcnow)
