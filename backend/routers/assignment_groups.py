@@ -7,7 +7,7 @@ from database import get_db
 from models.user import User
 from schemas.teaching_unit import AssignmentGroupCreate, AssignmentGroupRead
 from schemas.group_application import GroupApplicationCreate, GroupApplicationRead
-from schemas.group_offer import GroupOfferCreate, GroupOfferRead, GroupOfferResponse
+from schemas.group_offer import GroupOfferCreate, GroupOfferRead, GroupOfferResponse, AcceptedAssignmentCancellationRequest
 from services import group_offer_service
 from services import group_application_service
 from services import teaching_unit_service
@@ -119,6 +119,19 @@ def cancel_pending_offer(
 ):
     """School only: retract an outstanding offer, never an accepted assignment."""
     return group_offer_service.cancel_pending_offer(db, admin.school_id, offer_id)
+
+
+@router.post("/offers/{offer_id}/cancel-accepted", response_model=GroupOfferRead)
+def cancel_accepted_assignment(
+    offer_id: int,
+    payload: AcceptedAssignmentCancellationRequest,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Cancel all confirmed lessons of one accepted offer with an audit record."""
+    return group_offer_service.cancel_accepted_assignment(
+        db, admin.school_id, admin.id, offer_id, payload.reason,
+    )
 
 
 @router.get("/{group_id}", response_model=AssignmentGroupRead)
