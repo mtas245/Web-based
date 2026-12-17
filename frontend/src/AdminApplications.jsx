@@ -39,7 +39,7 @@ export default function AdminApplications({ token, requests, onRequestsChanged, 
 
   async function decide(application, action) {
     const verb = action === 'approve' ? 'approve' : 'decline'
-    if (!window.confirm(`Really ${teacherName(application.teacher_id)} application: ${verb}?`)) return
+    if (!window.confirm(`Are you sure you want to ${verb} the application from ${teacherName(application.teacher_id)}?`)) return
     setBusyId(application.id)
     setError('')
     setNotice('')
