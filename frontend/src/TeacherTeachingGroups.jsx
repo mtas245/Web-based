@@ -57,7 +57,7 @@ export default function TeacherTeachingGroups({ token, subjects }) {
   async function submit(groupId) {
     const selectedIds = selection[groupId] || []
     if (!selectedIds.length) {
-      setError('Wähle mindestens eine passende Lektion aus.')
+      setError('Select at least one eligible lesson.')
       return
     }
     setBusy(true)
@@ -69,7 +69,7 @@ export default function TeacherTeachingGroups({ token, subjects }) {
       })
       await load()
       setSelection((previous) => ({ ...previous, [groupId]: [] }))
-      setNotice('Deine Teilbewerbung wurde gespeichert. Die Schule muss sie noch prüfen.')
+      setNotice('Your application has been saved and is awaiting school review.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -77,33 +77,33 @@ export default function TeacherTeachingGroups({ token, subjects }) {
     }
   }
 
-  const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Fach #${id}`
+  const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Subject #${id}`
   const applied = new Map(applications.map((application) => [application.group_id, application]))
 
-  return <section className="table-card teacher-group-preview" aria-label="Unterrichtsgruppen">
+  return <section className="table-card teacher-group-preview" aria-label="Teaching groups">
     <div className="card-heading"><div>
-      <h2>Unterrichtsgruppen <span className="teacher-count">{groups.length}</span></h2>
-      <p className="muted">Wähle nur die Lektionen aus, für die deine Qualifikationen freigegeben wurden. Eine Bewerbung ist noch keine Zusage.</p>
+      <h2>Teaching groups <span className="teacher-count">{groups.length}</span></h2>
+      <p className="muted">Select lessons that match your verified qualifications. Applying does not confirm an assignment.</p>
     </div><button type="button" className="secondary" disabled={busy || loading} onClick={async () => {
       setBusy(true); setError(''); setNotice('')
       try { await load() } catch (err) { setError(err.message) } finally { setBusy(false) }
-    }}>↻ Aktualisieren</button></div>
+    }}>↻ Refresh</button></div>
     {error && <p role="alert" className="alert error">{error}</p>}
     {notice && <p role="status" className="alert success">{notice}</p>}
-    {loading ? <p role="status" className="muted">Unterrichtsgruppen werden geladen …</p>
-      : !groups.length ? <div className="empty">Noch keine offenen Unterrichtsgruppen vorhanden.</div>
+    {loading ? <p role="status" className="muted">Loading teaching groups …</p>
+      : !groups.length ? <div className="empty">No open teaching groups are available.</div>
         : groups.map((group) => {
           const application = applied.get(group.id)
           const selected = selection[group.id] || []
           return <article key={group.id} className="teaching-group-item">
             <div className="teaching-group-item-header"><div>
               <h3>{group.title}</h3>
-              <p className="muted">{group.school_name || 'Schule'} · {group.units.length} offene Lektion(en)</p>
+              <p className="muted">{group.school_name || 'School'} · {group.units.length} offene lesson(s)</p>
               {group.note && <p className="muted">{group.note}</p>}
             </div>
-              {application && <span className="status open">✓ Bewerbung ausstehend</span>}
+              {application && <span className="status open">✓ Application pending</span>}
             </div>
-            <div className="teaching-app-unit-list" role="group" aria-label={`Lektionen in ${group.title}`}>
+            <div className="teaching-app-unit-list" role="group" aria-label={`Lessons in ${group.title}`}>
               {group.units.map((unit) => {
                 const eligible = hasVerifiedLessonScope(unit, scopes)
                 const previouslySelected = application?.unit_ids.includes(unit.id)
@@ -112,23 +112,23 @@ export default function TeacherTeachingGroups({ token, subjects }) {
                     disabled={busy || Boolean(application) || !eligible}
                     onChange={() => toggle(group.id, unit.id)} />
                   <span>{lessonLabel(unit, subjectName)}</span>
-                  <small>{previouslySelected ? 'Beworben' : eligible ? 'Freigegeben' : 'Keine Freigabe'}</small>
+                  <small>{previouslySelected ? 'Applied' : eligible ? 'Eligible' : 'Not qualified'}</small>
                 </label>
               })}
             </div>
             {!application && <div className="teaching-app-actions">
-              <span className="muted">{selected.length} Lektion(en) ausgewählt</span>
+              <span className="muted">{selected.length} lesson(s) selected</span>
               <button className="primary" type="button" disabled={busy || !selected.length}
                 onClick={() => submit(group.id)}>
-                {busy ? 'Wird gesendet …' : 'Für ausgewählte Lektionen bewerben →'}
+                {busy ? 'Submitting …' : 'Für selectede Lektionen bewerben →'}
               </button>
             </div>}
           </article>
         })}
     {applications.length > 0 && <div className="teaching-my-applications">
-      <h3>Meine Teilbewerbungen</h3>
+      <h3>My group applications</h3>
       <ul>{applications.map((app) => <li key={app.id}>
-        Gruppe #{app.group_id} · {app.unit_ids.length} Lektion(en) · {app.status === 'pending' ? 'Ausstehend' : 'Zurückgezogen'}
+        Gruppe #{app.group_id} · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : 'Withdrawn'}
       </li>)}</ul>
     </div>}
   </section>
