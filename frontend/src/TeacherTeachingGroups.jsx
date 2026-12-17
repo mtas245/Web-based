@@ -7,7 +7,7 @@ function lessonLabel(unit, nameOf) {
   return `${unit.date} · ${unit.start_time.slice(0, 5)}–${unit.end_time.slice(0, 5)} · ${unit.grade_level} · ${nameOf(unit.subject_id)}`
 }
 
-export default function TeacherTeachingGroups({ token, subjects }) {
+export default function TeacherTeachingGroups({ token, subjects, applicationsOnly = false }) {
   const [groups, setGroups] = useState([])
   const [applications, setApplications] = useState([])
   const [scopes, setScopes] = useState([])
@@ -80,17 +80,18 @@ export default function TeacherTeachingGroups({ token, subjects }) {
   const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Subject #${id}`
   const applied = new Map(applications.map((application) => [application.group_id, application]))
 
-  return <section className="table-card teacher-group-preview" aria-label="Teaching groups">
+  return <section className="table-card teacher-group-preview" aria-label={applicationsOnly ? "My teaching-group applications" : "Teaching groups"}>
     <div className="card-heading"><div>
-      <h2>Teaching groups <span className="teacher-count">{groups.length}</span></h2>
-      <p className="muted">Select lessons that match your verified qualifications. Applying does not confirm an assignment.</p>
+      <h2>{applicationsOnly ? "Teaching-group applications" : "Teaching groups"} <span className="teacher-count">{applicationsOnly ? applications.length : groups.length}</span></h2>
+      <p className="muted">{applicationsOnly ? "Track applications for selected lessons in teaching groups." : "Select lessons that match your verified qualifications. Applying does not confirm an assignment."}</p>
     </div><button type="button" className="secondary" disabled={busy || loading} onClick={async () => {
       setBusy(true); setError(''); setNotice('')
       try { await load() } catch (err) { setError(err.message) } finally { setBusy(false) }
     }}>↻ Refresh</button></div>
     {error && <p role="alert" className="alert error">{error}</p>}
     {notice && <p role="status" className="alert success">{notice}</p>}
-    {loading ? <p role="status" className="muted">Loading teaching groups …</p>
+    {applicationsOnly ? (loading ? <p role="status" className="muted">Loading applications …</p> : null) :
+      loading ? <p role="status" className="muted">Loading teaching groups …</p>
       : !groups.length ? <div className="empty">No open teaching groups are available.</div>
         : groups.map((group) => {
           const application = applied.get(group.id)
@@ -125,8 +126,9 @@ export default function TeacherTeachingGroups({ token, subjects }) {
             </div>}
           </article>
         })}
-    {applications.length > 0 && <div className="teaching-my-applications">
-      <h3>My group applications</h3>
+    {(applicationsOnly || applications.length > 0) && <div className="teaching-my-applications">
+      {!applicationsOnly && <h3>My group applications</h3>}
+      {!applications.length && <p className="muted">You have not applied to any teaching groups yet.</p>}
       <ul>{applications.map((app) => <li key={app.id}>
         Group #{app.group_id} · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : 'Withdrawn'}
       </li>)}</ul>
