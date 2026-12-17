@@ -98,7 +98,7 @@ export default function TeacherTeachingGroups({ token, subjects }) {
           return <article key={group.id} className="teaching-group-item">
             <div className="teaching-group-item-header"><div>
               <h3>{group.title}</h3>
-              <p className="muted">{group.school_name || 'School'} · {group.units.length} offene lesson(s)</p>
+              <p className="muted">{group.school_name || 'School'} · {group.units.length} open lesson(s)</p>
               {group.note && <p className="muted">{group.note}</p>}
             </div>
               {application && <span className="status open">✓ Application pending</span>}
@@ -120,7 +120,7 @@ export default function TeacherTeachingGroups({ token, subjects }) {
               <span className="muted">{selected.length} lesson(s) selected</span>
               <button className="primary" type="button" disabled={busy || !selected.length}
                 onClick={() => submit(group.id)}>
-                {busy ? 'Submitting …' : 'Für selectede Lektionen bewerben →'}
+                {busy ? 'Submitting …' : 'Apply for selected lessons →'}
               </button>
             </div>}
           </article>
@@ -128,7 +128,7 @@ export default function TeacherTeachingGroups({ token, subjects }) {
     {applications.length > 0 && <div className="teaching-my-applications">
       <h3>My group applications</h3>
       <ul>{applications.map((app) => <li key={app.id}>
-        Gruppe #{app.group_id} · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : 'Withdrawn'}
+        Group #{app.group_id} · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : 'Withdrawn'}
       </li>)}</ul>
     </div>}
   </section>
