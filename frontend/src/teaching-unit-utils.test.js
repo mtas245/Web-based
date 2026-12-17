@@ -20,17 +20,17 @@ test('lesson group accepts non-overlapping lessons in one class', () => {
 
 test('lesson group rejects overlapping class lessons', () => {
   const second = { ...a(), start_time: '08:30', end_time: '09:15' }
-  assert.match(validateTeachingUnitGroup('Morning lesson group', [a(), second]), /überschneidet/)
+  assert.match(validateTeachingUnitGroup('Morning lesson group', [a(), second]), /overlaps/)
 })
 
 test('lesson group rejects empty title and empty lessons', () => {
-  assert.match(validateTeachingUnitGroup('', [a()]), /Bezeichnung/)
-  assert.match(validateTeachingUnitGroup('Demo', []), /zwischen 1 und 20/)
+  assert.match(validateTeachingUnitGroup('', [a()]), /title/)
+  assert.match(validateTeachingUnitGroup('Demo', []), /between 1 and 20/)
 })
 
 test('lesson group rejects missing required lesson fields and reversed time', () => {
-  assert.match(validateTeachingUnitGroup('Demo', [{ ...a(), date: '' }]), /Pflichtfelder/)
-  assert.match(validateTeachingUnitGroup('Demo', [{ ...a(), end_time: '07:00' }]), /Endzeit/)
+  assert.match(validateTeachingUnitGroup('Demo', [{ ...a(), date: '' }]), /required field/)
+  assert.match(validateTeachingUnitGroup('Demo', [{ ...a(), end_time: '07:00' }]), /end time/)
 })
 
 test('lesson group permits simultaneous teaching of different classes', () => {
@@ -61,8 +61,8 @@ test('group placement summary distinguishes filled, open and closed lessons', ()
   })
 })
 
-test('lesson status captions use understandable German labels', () => {
-  assert.equal(teachingUnitStatusLabel('filled'), 'Besetzt')
-  assert.equal(teachingUnitStatusLabel('open'), 'Offen')
-  assert.equal(teachingUnitStatusLabel('closed'), 'Geschlossen')
+test('lesson status captions use understandable English labels', () => {
+  assert.equal(teachingUnitStatusLabel('filled'), 'Filled')
+  assert.equal(teachingUnitStatusLabel('open'), 'Open')
+  assert.equal(teachingUnitStatusLabel('closed'), 'Closed')
 })
