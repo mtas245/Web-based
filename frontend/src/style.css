@@ -22,3 +22,7 @@
 .password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#5950a7;font-size:.8rem;font-weight:800;padding:8px 9px;border-radius:7px;cursor:pointer}
 .password-toggle:hover{background:#f0eefb}
 .password-toggle:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+
+/* Keep the hero vertically centered after removing the academic footer. */
+.intro-panel{justify-content:flex-start}
+.intro-copy{margin:auto 0}
