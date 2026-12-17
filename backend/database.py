@@ -3,7 +3,14 @@ from sqlalchemy import inspect, text
 from pathlib import Path
 import os
 
-DATABASE_URL = "sqlite:///./edusub.db"
+# Preserve the existing relative SQLite path locally; deploy onto a durable volume.
+_DATA_DIR = os.environ.get("EDUSUB_DATA_DIR")
+if _DATA_DIR:
+    data_dir = Path(_DATA_DIR).expanduser().resolve()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    DATABASE_URL = f"sqlite:///{(data_dir / 'edusub.db').as_posix()}"
+else:
+    DATABASE_URL = "sqlite:///./edusub.db"
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
