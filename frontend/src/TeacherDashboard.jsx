@@ -1,14 +1,24 @@
 import React, { useState } from 'react'
 import { apiRequest } from './api'
+import EduSubBrand from './EduSubBrand'
 import TeacherTeachingGroups from './TeacherTeachingGroups'
 import TeacherGroupOffers from './TeacherGroupOffers'
+import './teacher-portal.css'
 
 function formatDate(value) {
-  return new Intl.DateTimeFormat('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
+  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
 }
 
-/** Teacher-facing view. The API, not this component, decides whether applying is allowed. */
+const NAV_ITEMS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'opportunities', label: 'Teaching opportunities' },
+  { id: 'offers', label: 'My offers' },
+  { id: 'applications', label: 'My applications' },
+]
+
+/** Role-focused teacher portal; only the API decides whether an application is allowed. */
 export default function TeacherDashboard({ token, user, subjects, initialRequests, initialApplications, onLogout }) {
+  const [view, setView] = useState('overview')
   const [requests, setRequests] = useState(initialRequests)
   const [applications, setApplications] = useState(initialApplications)
   const [grade, setGrade] = useState('all')
@@ -19,19 +29,21 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const appliedIds = new Set(applications.map((application) => application.request_id))
-  const visibleRequests = requests.filter((request) =>
-    (grade === 'all' || request.grade_level === grade) &&
-    (school === 'all' || String(request.school_id) === school))
+  const appliedIds = new Set(applications.map((item) => item.request_id))
+  const visibleRequests = requests.filter((item) =>
+    (grade === 'all' || item.grade_level === grade) &&
+    (school === 'all' || String(item.school_id) === school))
   const pageSize = 5
   const totalPages = Math.max(1, Math.ceil(visibleRequests.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const pagedRequests = visibleRequests.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const gradeOptions = [...new Set(requests.map((request) => request.grade_level))].sort()
-  const schoolOptions = [...new Map(requests.map((request) => [request.school_id, request.school_name || `Schule #${request.school_id}`])).entries()].sort((a, b) => a[1].localeCompare(b[1]))
-  const subjectName = (subjectId) => subjects.find((subject) => subject.id === subjectId)?.name ?? `Fach #${subjectId}`
+  const gradeOptions = [...new Set(requests.map((item) => item.grade_level))].sort()
+  const schoolOptions = [...new Map(requests.map((item) => [item.school_id, item.school_name || `School #${item.school_id}`])).entries()]
+    .sort((a, b) => a[1].localeCompare(b[1]))
+  const subjectName = (id) => subjects.find((item) => item.id === id)?.name ?? `Subject #${id}`
+  const firstName = user.full_name?.trim().split(/\s+/)[0] || 'there'
 
-  async function reload() {
+  async function reloadRequests() {
     const [available, mine] = await Promise.all([
       apiRequest('/requests/open', { token }),
       apiRequest('/applications/my', { token }),
@@ -44,7 +56,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
     setRefreshing(true)
     setError('')
     try {
-      await reload()
+      await reloadRequests()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -58,9 +70,8 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
     setNotice('')
     try {
       await apiRequest(`/requests/${requestId}/apply`, { token, method: 'POST' })
-      // Re-read from the server; an optimistic badge is not proof of persistence.
-      await reload()
-      setNotice('Deine Bewerbung wurde gespeichert und ist jetzt unter „Meine Bewerbungen“ sichtbar.')
+      await reloadRequests()
+      setNotice('Application submitted. You can track it under My applications.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -68,20 +79,115 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
     }
   }
 
+  const navigate = (next) => {
+    setView(next)
+    setError('')
+    setNotice('')
+    window.scrollTo?.({ top: 0, behavior: 'auto' })
+  }
+
   return <div className="teacher-layout">
-    <header className="teacher-topbar"><div className="brand"><span className="brand-icon">E</span> EduSub</div><div className="teacher-actions"><span>{user.full_name}</span><button className="ghost" onClick={onLogout}>Abmelden ↗</button></div></header>
-    <main className="teacher-content">
-      <div className="page-heading"><div><span className="eyebrow dark">LEHRPERSONENBEREICH</span><h1>Offene Stellvertretungen</h1><p className="muted">Finde passende Einsätze und bewirb dich direkt über EduSub.</p></div><button className="secondary" disabled={refreshing || busyId !== null} onClick={refresh}>↻ {refreshing ? 'Lädt …' : 'Aktualisieren'}</button></div>
-      {error && <p className="alert error" role="alert">{error}</p>}
-      {notice && <p className="alert success" role="status">{notice}</p>}
-      <TeacherGroupOffers token={token} subjects={subjects} />
-      <TeacherTeachingGroups token={token} subjects={subjects} />
-      <section className="table-card"><div className="card-heading"><div><h2>Verfügbare Anfragen <span className="teacher-count">{visibleRequests.length}</span></h2><p className="muted">Offene Anfragen aller teilnehmenden Schulen – direkt aus der API.</p></div><div className="teacher-filter-controls"><label className="teacher-filter">Schule<select aria-label="Nach Schule filtern" value={school} onChange={(event) => { setSchool(event.target.value); setPage(1) }}><option value="all">Alle Schulen</option>{schoolOptions.map(([id, name]) => <option key={id} value={String(id)}>{name}</option>)}</select></label><label className="teacher-filter">Klasse<select aria-label="Nach Klasse filtern" value={grade} onChange={(event) => { setGrade(event.target.value); setPage(1) }}><option value="all">Alle Klassen</option>{gradeOptions.map((level) => <option key={level} value={level}>{level}</option>)}</select></label></div></div>
-      <div className="teacher-list">{pagedRequests.map((request) => <article className="teacher-request" key={request.id}><div className="teacher-request-info"><div className="teacher-school-name">{request.school_name || `Schule #${request.school_id}`}</div><div className="teacher-request-date">{formatDate(request.date)} <span className="grade">{request.grade_level}</span></div><h3>{subjectName(request.subject_id)}</h3><p className="muted">{request.time_slot || 'Zeit nach Vereinbarung'}{request.note ? ` · ${request.note}` : ''}</p></div><button className={appliedIds.has(request.id) ? 'secondary' : 'primary'} disabled={appliedIds.has(request.id) || busyId !== null} onClick={() => apply(request.id)}>{appliedIds.has(request.id) ? '✓ Beworben' : busyId === request.id ? 'Wird gesendet …' : 'Bewerben →'}</button></article>)}</div>
-      {visibleRequests.length > pageSize && <nav className="teacher-pagination" aria-label="Seitennavigation Stellvertretungen"><button className="secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>← Zurück</button><span>Seite {currentPage} von {totalPages}</span><button className="secondary" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Weiter →</button></nav>}
-      {!visibleRequests.length && <div className="empty">Für diesen Filter sind aktuell keine offenen Stellvertretungen vorhanden.</div>}</section>
-      <section className="table-card"><div className="card-heading"><div><h2>Meine Bewerbungen</h2><p className="muted">Status direkt vom Backend</p></div></div><div className="table-scroll"><table><thead><tr><th>ANFRAGE</th><th>BEWORBEN AM</th><th>STATUS</th></tr></thead><tbody>{applications.map((application) => <tr key={application.id}><td>#{application.request_id}</td><td>{new Date(application.applied_at).toLocaleDateString('de-CH')}</td><td><span className={`status ${application.status}`}>{application.status === 'pending' ? '● Ausstehend' : application.status === 'approved' ? '● Genehmigt' : application.status === 'rejected' ? '● Abgelehnt' : application.status}</span></td></tr>)}</tbody></table></div>{!applications.length && <div className="empty">Du hast dich noch auf keine Stellvertretungsanfrage beworben.</div>}</section>
-      <footer className="footer">EduSub · React-Komponente · REST API · gespeicherte Bewerbungen</footer>
-    </main>
+    <header className="teacher-topbar teacher-portal-topbar">
+      <div className="brand"><EduSubBrand /> EduSub</div>
+      <div className="teacher-actions teacher-account-actions">
+        <div className="teacher-account" title={user.full_name}>
+          <span className="teacher-account-avatar" aria-hidden="true">{user.full_name?.trim()[0]?.toUpperCase() || 'T'}</span>
+          <span className="teacher-account-details"><strong>{user.full_name}</strong><small>Substitute teacher</small></span>
+        </div>
+        <button type="button" className="teacher-sign-out" onClick={onLogout} aria-label="Sign out of EduSub">Sign out <span aria-hidden="true">↗</span></button>
+      </div>
+    </header>
+
+    <div className="teacher-portal-shell">
+      <nav className="teacher-portal-nav" aria-label="Teacher portal navigation">
+        <span className="teacher-nav-eyebrow">TEACHER PORTAL</span>
+        {NAV_ITEMS.map((item) => <button type="button" key={item.id}
+          className={'teacher-nav-link' + (view === item.id ? ' active' : '')}
+          aria-current={view === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}>
+          {item.label}
+        </button>)}
+      </nav>
+
+      <main className="teacher-content teacher-portal-main">
+        <div className="page-heading teacher-page-heading">
+          <div><span className="eyebrow dark">TEACHER PORTAL</span>
+            <h1>{view === 'overview' ? `Welcome back, ${firstName}!` : NAV_ITEMS.find((item) => item.id === view)?.label}</h1>
+            <p className="muted">{{
+              overview: 'Your teaching opportunities, applications and offers at a glance.',
+              opportunities: 'Explore teaching groups and open substitute requests across schools.',
+              offers: 'Review, accept or decline offers from schools.',
+              applications: 'Track your submitted applications and their current status.',
+            }[view]}</p>
+          </div>
+          {(view === 'opportunities' || view === 'applications') &&
+            <button type="button" className="secondary" disabled={refreshing || busyId !== null} onClick={refresh}>
+              ↻ {refreshing ? 'Refreshing …' : 'Refresh requests'}
+            </button>}
+        </div>
+
+        {error && <p className="alert error" role="alert">{error}</p>}
+        {notice && <p className="alert success" role="status">{notice}</p>}
+
+        {view === 'overview' && <>
+          <div className="teacher-overview-stats">
+            <div className="stat"><span>Open individual requests</span><strong>{requests.length}</strong><small>Across participating schools</small></div>
+            <div className="stat"><span>My individual applications</span><strong>{applications.length}</strong><small>Track your submissions</small></div>
+            <div className="stat"><span>Pending individual applications</span><strong>{applications.filter((item) => item.status === 'pending').length}</strong><small>Awaiting a school decision</small></div>
+          </div>
+          <div className="teacher-overview-links">
+            <section className="table-card teacher-overview-card"><h2>Find teaching opportunities</h2><p className="muted">Browse teaching groups, select eligible lessons and apply to schools.</p><button type="button" className="primary" onClick={() => navigate('opportunities')}>Browse opportunities →</button></section>
+            <section className="table-card teacher-overview-card"><h2>My teaching offers</h2><p className="muted">Review new offers and track confirmed or cancelled assignments.</p><button type="button" className="secondary" onClick={() => navigate('offers')}>View my offers →</button></section>
+            <section className="table-card teacher-overview-card"><h2>My applications</h2><p className="muted">See your teaching-group applications and individual request applications.</p><button type="button" className="secondary" onClick={() => navigate('applications')}>View applications →</button></section>
+          </div>
+          <p className="muted teacher-overview-disclaimer">The overview counters refer to individual substitute requests. Teaching-group offers and applications are available in their dedicated sections.</p>
+        </>}
+
+        {view === 'opportunities' && <>
+          <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly={false} />
+          <section className="table-card">
+            <div className="card-heading"><div>
+              <h2>Open individual requests <span className="teacher-count">{visibleRequests.length}</span></h2>
+              <p className="muted">Single-lesson requests from participating schools.</p>
+            </div><div className="teacher-filter-controls">
+              <label className="teacher-filter">School<select aria-label="Filter by school" value={school} onChange={(e) => { setSchool(e.target.value); setPage(1) }}><option value="all">All schools</option>{schoolOptions.map(([id, name]) => <option key={id} value={String(id)}>{name}</option>)}</select></label>
+              <label className="teacher-filter">Class<select aria-label="Filter by class" value={grade} onChange={(e) => { setGrade(e.target.value); setPage(1) }}><option value="all">All classes</option>{gradeOptions.map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
+            </div></div>
+            <div className="teacher-list">{pagedRequests.map((request) => <article className="teacher-request" key={request.id}>
+              <div className="teacher-request-info">
+                <div className="teacher-school-name">{request.school_name || `School #${request.school_id}`}</div>
+                <div className="teacher-request-date">{formatDate(request.date)} <span className="grade">{request.grade_level}</span></div>
+                <h3>{subjectName(request.subject_id)}</h3>
+                <p className="muted">{request.time_slot || 'Time to be arranged'}{request.note ? ` · ${request.note}` : ''}</p>
+              </div>
+              <button type="button" className={appliedIds.has(request.id) ? 'secondary' : 'primary'}
+                disabled={appliedIds.has(request.id) || busyId !== null} onClick={() => apply(request.id)}>
+                {appliedIds.has(request.id) ? '✓ Applied' : busyId === request.id ? 'Submitting …' : 'Apply →'}
+              </button>
+            </article>)}</div>
+            {visibleRequests.length > pageSize && <nav className="teacher-pagination" aria-label="Request pages">
+              <button type="button" className="secondary" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>← Previous</button>
+              <span>Page {currentPage} of {totalPages}</span>
+              <button type="button" className="secondary" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next →</button>
+            </nav>}
+            {!visibleRequests.length && <div className="empty">There are no open individual requests matching your filters.</div>}
+          </section>
+        </>}
+
+        {view === 'offers' && <TeacherGroupOffers token={token} subjects={subjects} />}
+
+        {view === 'applications' && <>
+          <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly />
+          <section className="table-card"><div className="card-heading"><div><h2>Individual request applications</h2><p className="muted">Current status from the backend.</p></div></div>
+            <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>APPLIED ON</th><th>STATUS</th></tr></thead>
+              <tbody>{applications.map((item) => <tr key={item.id}>
+                <td>#{item.request_id}</td><td>{new Date(item.applied_at).toLocaleDateString('en-GB')}</td>
+                <td><span className={`status ${item.status}`}>{item.status === 'pending' ? 'Pending' : item.status === 'approved' ? 'Approved' : item.status === 'rejected' ? 'Declined' : item.status}</span></td>
+              </tr>)}</tbody>
+            </table></div>
+            {!applications.length && <div className="empty">You have not applied for any individual requests yet.</div>}
+          </section>
+        </>}
+      </main>
+    </div>
   </div>
 }
