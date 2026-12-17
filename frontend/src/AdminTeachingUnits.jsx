@@ -200,11 +200,11 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
         </button>
       </div>
     </form>}
-    {loading ? <p className="muted" role="status">Teaching Groups werden geladen …</p>
+    {loading ? <p className="muted" role="status">Loading teaching groups …</p>
       : groups.length ? <div className="teaching-group-list">{groups.map((group) => <article className="teaching-group-item admin-compact-group" key={group.id}>
         <div className="teaching-group-item-header">
-          <div><h3>{group.title}</h3><p className="muted">{group.units.length} Lesson(en) · {group.school_name || 'School'}</p>
-            <p className="teaching-group-progress">{summarizeUnitStatuses(group.units).filled} of {group.units.length} Lessons filled · {summarizeUnitStatuses(group.units).open} open</p>
+          <div><h3>{group.title}</h3><p className="muted">{group.units.length} lesson(s) · {group.school_name || 'School'}</p>
+            <p className="teaching-group-progress">{summarizeUnitStatuses(group.units).filled} of {group.units.length} lessons filled · {summarizeUnitStatuses(group.units).open} open</p>
             {group.note && <p className="muted">{group.note}</p>}
           </div>
           <div className="teaching-group-item-actions"><span className={'status ' + (group.status === 'open' ? 'open' : 'closed')}>
@@ -217,16 +217,16 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
         <ol className="teaching-unit-list teaching-status-list">{group.units.map((unit) => <li key={unit.id}><span>{lessonSummary(unit, subjectName)}</span><span className={`status ${unit.status}`}>{teachingUnitStatusLabel(unit.status)}</span></li>)}</ol>
         <div className="teaching-group-applications"><h4>Group applications · {groupApplications.filter((app) => app.group_id === group.id).length}</h4>
           {groupApplications.filter((app) => app.group_id === group.id).map((app) => <div key={app.id} className="teaching-group-app-entry">
-            <strong>{app.teacher_name || 'Teacher #' + app.teacher_id}</strong> · {app.unit_ids.length} Lesson(en) · {app.status === 'pending' ? 'Pending' : app.status}
+            <strong>{app.teacher_name || 'Teacher #' + app.teacher_id}</strong> · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : app.status}
             <ul>{app.unit_ids.map((unitId) => {
               const unit = group.units.find((item) => item.id === unitId)
               return <li key={unitId}>{unit ? lessonSummary(unit, subjectName) : 'Lesson #' + unitId}</li>
             })}</ul>
           </div>)}
-          {!groupApplications.some((app) => app.group_id === group.id) && <p className="muted">Noch keine Group applications.</p>}
+          {!groupApplications.some((app) => app.group_id === group.id) && <p className="muted">No group applications yet.</p>}
         </div>
         </details>
       </article>)}</div>
-        : <div className="empty">Noch keine Teaching Groups erfasst.</div>}
+        : <div className="empty">No teaching groups created yet.</div>}
   </section>
 }
