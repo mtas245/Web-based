@@ -86,7 +86,7 @@ export default function PlatformAdminPortal({token,user,onLogout,onPendingCountC
             <p className="muted">Check education details and supporting documents before approving subject-specific teaching permissions. Only platform administrators can make verification decisions.</p>
             <button type="button" className="primary" onClick={() => go('reviews')}>Open qualification reviews →</button>
           </section>
-        </> : <AdminTeacherApprovals token={token} onPendingCountChange={(count)=>{setPending(count);onPendingCountChange?.(count)}} />}
+        </> : <AdminTeacherApprovals token={token} onPendingCountChange={setPending} />}
       </main>
     </div>
   </div>
