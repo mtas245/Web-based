@@ -13,7 +13,7 @@ const data = () => ({
 
 test('wizard shows all five registration stages', () => {
   assert.deepEqual(REGISTRATION_STEPS, [
-    'Konto', 'Ausbildung', 'Nachweise', 'Unterrichtsprofil', 'Überprüfung',
+    'Account', 'Education', 'Documents', 'Teaching Profile', 'Review',
   ])
 })
 
@@ -27,13 +27,13 @@ test('complete registration validates on each step', () => {
 test('account validation rejects mismatched passwords', () => {
   const example = data()
   example.confirm = 'Different123!'
-  assert.match(checkRegistrationStep(0, example), /Passwörter/)
+  assert.match(checkRegistrationStep(0, example), /passwords/)
 })
 
 test('education validation checks student semester', () => {
   const example = data()
   example.teacher_type = 'student'
-  assert.match(checkRegistrationStep(1, example), /Studiensemester/)
+  assert.match(checkRegistrationStep(1, example), /semester/)
   example.study_semester = '3'
   assert.equal(checkRegistrationStep(1, example), '')
 })
@@ -45,14 +45,14 @@ test('evidence validation enforces extensions, limit and size', () => {
   example.documents = [{ name: 'diploma.pdf', size: 10 * 1024 * 1024 + 1 }]
   assert.match(checkRegistrationStep(2, example), /10 MB/)
   example.documents = []
-  assert.match(checkRegistrationStep(2, example), /ein bis drei/)
+  assert.match(checkRegistrationStep(2, example), /between one and three/)
 })
 
 test('teaching preferences require selected subjects and plausible experience', () => {
   const example = data()
   example.subject_ids = []
-  assert.match(checkRegistrationStep(3, example), /mindestens ein/)
+  assert.match(checkRegistrationStep(3, example), /at least one/)
   example.subject_ids = [1]
   example.years_experience = '-1'
-  assert.match(checkRegistrationStep(3, example), /Erfahrungsjahre/)
+  assert.match(checkRegistrationStep(3, example), /years of teaching experience/)
 })
