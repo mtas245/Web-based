@@ -84,6 +84,10 @@ function App() {
             setSubjects(availableSubjects)
             setGrades(availableGrades)
           }
+          // The overview's application counter is available before the Applications tab opens.
+          apiRequest('/applications/pending', { token })
+            .then((pending) => { if (!cancelled) setPendingApplicationsCount(pending.length) })
+            .catch(() => { if (!cancelled) setPendingApplicationsCount(null) })
         } else if (current.role === 'platform_admin') {
           if (!cancelled) setUser(current)
         } else if (current.role === 'teacher') {
