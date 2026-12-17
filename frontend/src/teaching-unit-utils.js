@@ -12,23 +12,23 @@ export const blankTeachingUnit = () => ({
 })
 
 export function validateTeachingUnitGroup(title, units) {
-  if (!title.trim()) return 'Bitte gib eine Bezeichnung für die Unterrichtsgruppe ein.'
-  if (units.length < 1 || units.length > 20) return 'Bitte erfasse zwischen 1 und 20 Lektionen.'
+  if (!title.trim()) return 'Enter a teaching group title.'
+  if (units.length < 1 || units.length > 20) return 'Add between 1 and 20 lessons.'
   for (const [index, unit] of units.entries()) {
     if (!unit.date || !unit.grade_level || !unit.subject_id ||
         !unit.start_time || !unit.end_time) {
-      return `Bitte ergänze alle Pflichtfelder für Lektion ${index + 1}.`
+      return `Complete every required field for lesson ${index + 1}.`
     }
     if (unit.start_time >= unit.end_time) {
-      return `Die Endzeit von Lektion ${index + 1} muss nach der Startzeit liegen.`
+      return `The end time of lesson ${index + 1} must be after its start time.`
     }
     if (unit.date < localISODate()) {
-      return `Das Datum von Lektion ${index + 1} darf nicht in der Vergangenheit liegen.`
+      return `The date of lesson ${index + 1} cannot be in the past.`
     }
     for (const earlier of units.slice(0, index)) {
       if (unit.date === earlier.date && unit.grade_level === earlier.grade_level &&
           unit.start_time < earlier.end_time && earlier.start_time < unit.end_time) {
-        return `Lektion ${index + 1} überschneidet sich mit einer anderen Lektion derselben Klasse.`
+        return `Lesson ${index + 1} overlaps another lesson in the same class.`
       }
     }
   }
@@ -54,5 +54,5 @@ export function summarizeUnitStatuses(units = []) {
 }
 
 export function teachingUnitStatusLabel(status) {
-  return { open: 'Offen', filled: 'Besetzt', closed: 'Geschlossen' }[status] || status
+  return { open: 'Open', filled: 'Filled', closed: 'Closed' }[status] || status
 }
