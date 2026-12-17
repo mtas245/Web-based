@@ -31,15 +31,15 @@ export default function AdminApplications({ token, requests, onRequestsChanged, 
   }, [token, onPendingCountChange])
 
   // School admins may manage pending applications, but cannot list all teacher profiles.
-  const teacherName = (id) => `Lehrperson #${id}`
+  const teacherName = (id) => `Teacher #${id}`
   const requestLabel = (id) => {
     const request = requests.find((item) => item.id === id)
-    return request ? `${request.grade_level} · ${request.date}` : `Anfrage #${id}`
+    return request ? `${request.grade_level} · ${request.date}` : `Request #${id}`
   }
 
   async function decide(application, action) {
-    const verb = action === 'approve' ? 'genehmigen' : 'ablehnen'
-    if (!window.confirm(`Bewerbung von ${teacherName(application.teacher_id)} wirklich ${verb}?`)) return
+    const verb = action === 'approve' ? 'approve' : 'decline'
+    if (!window.confirm(`Really ${teacherName(application.teacher_id)} application: ${verb}?`)) return
     setBusyId(application.id)
     setError('')
     setNotice('')
@@ -48,8 +48,8 @@ export default function AdminApplications({ token, requests, onRequestsChanged, 
       // Refresh both lists: approval also changes the request status to filled.
       await Promise.all([reload(), onRequestsChanged()])
       setNotice(action === 'approve'
-        ? 'Bewerbung genehmigt. Die Anfrage wurde erneut geladen und sollte jetzt als besetzt angezeigt werden.'
-        : 'Bewerbung abgelehnt. Die ausstehenden Bewerbungen wurden aktualisiert.')
+        ? 'Application approved. The request has been refreshed and should now be filled.'
+        : 'Application declined. Pending applications have been refreshed.')
     } catch (err) {
       setError(err.message)
       // The backend may have changed even if refreshing failed; offer another reload.
@@ -70,13 +70,13 @@ export default function AdminApplications({ token, requests, onRequestsChanged, 
     }
   }
 
-  return <section id="pending-applications" className="table-card" aria-label="Bewerbungsverwaltung">
-    <div className="card-heading"><div><h2>Offene Bewerbungen <span className="teacher-count">{applications.length}</span></h2><p className="muted">Lehrpersonen auswählen, genehmigen oder ablehnen.</p></div><button className="secondary" disabled={loading || busyId !== null} onClick={refresh}>↻ Aktualisieren</button></div>
+  return <section id="pending-applications" className="table-card" aria-label="Application management">
+    <div className="card-heading"><div><h2>Pending applications <span className="teacher-count">{applications.length}</span></h2><p className="muted">Review applications for individual requests and approve or decline them.</p></div><button className="secondary" disabled={loading || busyId !== null} onClick={refresh}>↻ Refresh</button></div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
-    {loading ? <p className="muted">Bewerbungen werden geladen …</p> : <>
-      <div className="table-scroll"><table><thead><tr><th>LEHRPERSON</th><th>ANFRAGE</th><th>BEWORBEN AM</th><th>AKTIONEN</th></tr></thead><tbody>{applications.map((application) => <tr key={application.id}><td>{teacherName(application.teacher_id)}</td><td>{requestLabel(application.request_id)}</td><td>{new Date(application.applied_at).toLocaleDateString('de-CH')}</td><td><div className="decision-actions"><button className="primary" disabled={busyId !== null} onClick={() => decide(application, 'approve')}>{busyId === application.id ? 'Bitte warten …' : 'Genehmigen'}</button><button className="secondary" disabled={busyId !== null} onClick={() => decide(application, 'reject')}>Ablehnen</button></div></td></tr>)}</tbody></table></div>
-      {!applications.length && <div className="empty">Aktuell liegen keine offenen Bewerbungen vor.</div>}
+    {loading ? <p className="muted">Loading applications …</p> : <>
+      <div className="table-scroll"><table><thead><tr><th>TEACHER</th><th>REQUEST</th><th>APPLIED ON</th><th>ACTIONS</th></tr></thead><tbody>{applications.map((application) => <tr key={application.id}><td>{teacherName(application.teacher_id)}</td><td>{requestLabel(application.request_id)}</td><td>{new Date(application.applied_at).toLocaleDateString('en-GB')}</td><td><div className="decision-actions"><button className="primary" disabled={busyId !== null} onClick={() => decide(application, 'approve')}>{busyId === application.id ? 'Please wait …' : 'Approve'}</button><button className="secondary" disabled={busyId !== null} onClick={() => decide(application, 'reject')}>Decline</button></div></td></tr>)}</tbody></table></div>
+      {!applications.length && <div className="empty">No pending individual-request applications.</div>}
     </>}
   </section>
 }
