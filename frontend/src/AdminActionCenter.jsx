@@ -9,7 +9,7 @@ export default function AdminActionCenter({ requests, pendingApplications, subje
   return <section className="action-center" aria-labelledby="action-center-title">
     <div className="action-center-heading">
       <div><span className="eyebrow dark">AT A GLANCE</span><h2 id="action-center-title">What needs your attention</h2><p className="muted">Upcoming individual requests and pending application decisions.</p></div>
-      <span className="action-counter">{pendingTotal} {pendingTotal === 1 ? 'item' : 'iteme'}</span>
+      <span className="action-counter">{pendingTotal} {pendingTotal === 1 ? 'item' : 'items'}</span>
     </div>
     <div className="action-grid">
       <a className="action-item" href="#requests-list" onClick={(event) => { event.preventDefault(); onNavigate("requests") }}>
