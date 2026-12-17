@@ -12,6 +12,7 @@ import AdminActionCenter from './AdminActionCenter'
 import RequestFilters from './RequestFilters'
 import { filterRequests } from './dashboard-utils'
 import RequestRow from './RequestRow'
+import './school-portal.css'
 import './style.css'
 import './responsive-admin.css'
 import './admin-workflow.css'
@@ -50,6 +51,7 @@ function App() {
   const [pendingApplicationsCount, setPendingApplicationsCount] = useState(null)
   const [pendingTeachersCount, setPendingTeachersCount] = useState(null)
   const [requestFilters, setRequestFilters] = useState(initialFilters)
+  const [schoolView, setSchoolView] = useState('overview')
 
   function signOut() {
     sessionStorage.removeItem('edusub_token')
@@ -103,7 +105,7 @@ function App() {
             setUser(current)
           }
         } else {
-          throw new Error('Unbekannte Benutzerrolle.')
+          throw new Error('Unsupported user role.')
         }
       } catch (err) {
         if (!cancelled) {
@@ -124,7 +126,7 @@ function App() {
     setError('')
     try {
       const result = await login(email.trim(), password)
-      if (!['admin', 'teacher', 'platform_admin'].includes(result.role)) throw new Error('Diese Benutzerrolle wird nicht unterstützt.')
+      if (!['admin', 'teacher', 'platform_admin'].includes(result.role)) throw new Error('This user role is not supported.')
       sessionStorage.setItem('edusub_token', result.access_token)
       setToken(result.access_token)
       setPassword('')
@@ -161,7 +163,7 @@ function App() {
       }
       await apiRequest('/requests/', { token, method: 'POST', body: JSON.stringify(payload) })
       await refreshRequests()
-      setSuccess('Stellvertretungsanfrage erfolgreich erstellt und aus der Datenbank neu geladen.')
+      setSuccess('Substitute request created successfully.')
       setForm(initialForm)
       setShowForm(false)
     } catch (err) {
@@ -172,7 +174,7 @@ function App() {
     }
   }
 
-  const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Fach #${id}`
+  const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Subject #${id}`
   const visibleRequests = filterRequests(requests, requestFilters, subjectName)
   const openCount = requests.filter((request) => request.status === 'open').length
   const filledCount = requests.filter((request) => request.status === 'filled').length
@@ -229,21 +231,96 @@ function App() {
   }
 
   if (user.role === 'platform_admin') {
-    return <div className="app-shell"><main className="content"><header className="topbar"><div className="brand"><EduSubMark /> EduSub</div><button className="ghost" onClick={signOut}>Abmelden ↗</button></header><div className="page-heading"><div><span className="eyebrow dark">PLATTFORMVERWALTUNG</span><h1>Lehrpersonen-Freigabe</h1><p className="muted">Qualifikationen und Nachweise werden zentral geprüft. Schuladministratoren haben keinen Zugriff auf diese Daten.</p></div></div><AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} /></main></div>
+    const schoolNav = [
+    { id: 'overview', title: 'Overview', icon: '▦' },
+    { id: 'groups', title: 'Teaching Groups', icon: '▤' },
+    { id: 'applications', title: 'Applications', icon: '♙' },
+    { id: 'offers', title: 'Offers', icon: '✉' },
+    { id: 'requests', title: 'Substitute Requests', icon: '▣' },
+  ]
+  const navTo = (view) => { setSchoolView(view); setError(''); setSuccess(''); window.scrollTo?.({ top: 0, behavior: 'auto' }) }
+  const firstName = user.full_name?.trim().split(/\\s+/)[0] || 'Admin'
+  const schoolTitle = user.school_name || 'Your school'
+  const schoolTitleForView = schoolView === 'overview'
+    ? `Welcome back, ${firstName}!`
+    : schoolNav.find((item) => item.id === schoolView)?.title
+  const descriptions = {
+    overview: 'Manage your school’s substitute teaching needs at a glance.',
+    groups: 'Create and manage teaching groups and lesson availability.',
+    applications: 'Review applications for teaching groups and individual requests.',
+    offers: 'Manage partial offers, revisions, confirmations and cancellations.',
+    requests: 'Create, edit and monitor individual substitute requests.',
   }
 
-  return <div className="app-shell">
-    <aside className="sidebar"><div className="brand"><EduSubMark /> EduSub</div><span className="nav-label">ARBEITSBEREICH</span><div className="nav-active">▦ <span>Übersicht</span></div><div className="sidebar-bottom"><div className="avatar">{user.full_name?.[0]?.toUpperCase() || 'A'}</div><div><strong>{user.full_name}</strong><small>{user.school_name || 'Schuladministration'}</small></div></div></aside>
-    <div className="main-column"><header className="topbar"><div className="mobile-brand">EduSub</div><span className="topbar-caption">Stellvertretungsmanagement</span><button className="ghost" onClick={signOut}>Abmelden ↗</button></header>
-      <main className="content"><div className="page-heading"><div><span className="eyebrow dark">ADMIN-DASHBOARD · {user.school_name || 'DEINE SCHULE'}</span><h1>Guten Tag, {user.full_name?.split(' ')[0] || 'Admin'} <span className="wave">👋</span></h1><p className="muted">Hier hast du die Stellvertretungsanfragen deiner Schule im Blick.</p></div><button className="primary" onClick={() => { setShowForm(true); setError(''); setSuccess(''); setFormError('') }}>＋ Neue Anfrage</button></div>
-      <section className="stats"><div className="stat"><span>Anfragen gesamt</span><strong>{requests.length}</strong><small>Alle erfassten Anfragen</small></div><div className="stat"><span>Offene Anfragen</span><strong>{openCount}</strong><small>Noch nicht besetzt</small></div><div className="stat"><span>Besetzte Anfragen</span><strong>{filledCount}</strong><small>Erfolgreich vermittelt</small></div></section>
-      <AdminActionCenter requests={requests} pendingApplications={pendingApplicationsCount} subjectName={subjectName} />
-      {error && <p className="alert error" role="alert">{error}</p>}{success && <p className="alert success" role="status">{success}</p>}
-      {showForm && <section className="form-card"><div className="card-heading"><div><h2>Neue Stellvertretungsanfrage</h2><p className="muted">Die Anfrage wird direkt über die REST API gespeichert.</p></div><button className="icon-button" aria-label="Formular schliessen" onClick={() => setShowForm(false)}>✕</button></div><form onSubmit={handleCreate} className="request-form"><label>Datum<input type="date" min={today} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label><label>Klassenstufe<select value={form.grade_level} onChange={(event) => setForm({ ...form, grade_level: event.target.value })} required><option value="">Bitte wählen</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label><label>Fach<select value={form.subject_id} onChange={(event) => setForm({ ...form, subject_id: event.target.value })} required><option value="">Bitte wählen</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><div className="time-row"><label>Von<input type="time" value={form.start} onChange={(event) => { setForm({ ...form, start: event.target.value }); setFormError('') }} /></label><label>Bis<input type="time" value={form.end} onChange={(event) => { setForm({ ...form, end: event.target.value }); setFormError('') }} /></label></div><label className="wide">Bemerkung (optional)<textarea rows="3" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Wichtige Informationen zur Lektion …" /></label>{formError && <p className="alert error form-error" role="alert">{formError}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={() => setShowForm(false)}>Abbrechen</button><button className="primary" disabled={busy || !subjects.length}>{busy ? 'Speichert …' : 'Anfrage erstellen →'}</button></div></form>{!subjects.length && <p className="hint">Keine Fächer vorhanden. Bitte zuerst einmalig im Swagger als Admin <code>POST /api/v1/subjects/seed</code> ausführen.</p>}</section>}
-      <AdminTeachingUnits token={token} grades={grades} subjects={subjects} />
-      <AdminApplications token={token} requests={requests} onRequestsChanged={refreshRequests} onPendingCountChange={setPendingApplicationsCount} />
-      <section id="requests-list" className="table-card responsive-request-card"><div className="card-heading"><div><h2>Stellvertretungsanfragen</h2><p className="muted">Aktuelle Daten aus dem Backend · offene Anfragen bearbeiten oder löschen</p></div><button className="secondary" onClick={async () => { setError(''); try { await refreshRequests() } catch (err) { setError(err.message) } }}>↻ Aktualisieren</button></div><RequestFilters value={requestFilters} onChange={setRequestFilters} grades={grades} count={visibleRequests.length} total={requests.length} /><div className="table-scroll" tabIndex={0} role="region" aria-label="Stellvertretungsanfragen-Tabelle"><table><thead><tr><th>DATUM</th><th>KLASSE</th><th>FACH</th><th>ZEIT</th><th>STATUS</th><th>AKTIONEN</th></tr></thead><tbody>{visibleRequests.map((request) => <RequestRow key={request.id} request={request} token={token} grades={grades} subjects={subjects} subjectName={subjectName} onChanged={refreshRequests} />)}</tbody></table></div>{!requests.length ? <div className="empty">Noch keine Stellvertretungsanfragen vorhanden. Erstelle deine erste Anfrage.</div> : !visibleRequests.length && <div className="empty">Keine Anfragen passen zu den gewählten Filtern.</div>}</section>
-      <footer className="footer">EduSub · Integrationsdemo · React + FastAPI + SQLite</footer>
+  return <div className="app-shell school-admin-shell">
+    <aside className="sidebar school-admin-sidebar">
+      <div className="brand"><EduSubMark /> EduSub</div>
+      <span className="nav-label">SCHOOL ADMINISTRATION</span>
+      <nav className="school-admin-nav" aria-label="School administration navigation">
+        {schoolNav.map((item) => <button key={item.id} type="button"
+          className={'school-nav-button' + (schoolView === item.id ? ' active' : '')}
+          aria-current={schoolView === item.id ? 'page' : undefined}
+          onClick={() => navTo(item.id)}>
+          <span className="school-nav-icon" aria-hidden="true">{item.icon}</span>{item.title}
+        </button>)}
+      </nav>
+      <div className="sidebar-bottom">
+        <div className="avatar">{user.full_name?.[0]?.toUpperCase() || 'A'}</div>
+        <div><strong title={user.full_name}>{user.full_name}</strong><small title={schoolTitle}>{schoolTitle}</small></div>
+      </div>
+    </aside>
+    <div className="main-column">
+      <header className="topbar school-admin-topbar">
+        <div className="mobile-brand">EduSub</div>
+        <span className="topbar-caption">School Administration</span>
+        <div className="school-admin-account">
+          <span className="school-admin-account-avatar" aria-hidden="true">{user.full_name?.[0]?.toUpperCase() || 'A'}</span>
+          <span className="school-admin-account-info"><strong title={user.full_name}>{user.full_name}</strong><small title={schoolTitle}>{schoolTitle}</small></span>
+          <button type="button" className="school-sign-out" onClick={signOut}>Sign out <span aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+      <main className="content school-admin-content">
+        <div className="page-heading school-admin-heading">
+          <div><span className="eyebrow dark">SCHOOL ADMIN · {schoolTitle}</span>
+            <h1>{schoolTitleForView}</h1>
+            <p className="muted">{descriptions[schoolView]}</p>
+          </div>
+          {schoolView === 'requests' && <button type="button" className="primary" onClick={() => { setShowForm((previous) => !previous); setError(''); setSuccess(''); setFormError('') }}>{showForm ? 'Close request form' : '＋ New request'}</button>}
+        </div>
+        <nav className="school-admin-mobile-nav" aria-label="School administration sections">
+          {schoolNav.map((item) => <button key={item.id} type="button" onClick={() => navTo(item.id)}
+            className={'school-nav-button' + (schoolView === item.id ? ' active' : '')}
+            aria-current={schoolView === item.id ? 'page' : undefined}>{item.title}</button>)}
+        </nav>
+        {error && <p className="alert error" role="alert">{error}</p>}
+        {success && <p className="alert success" role="status">{success}</p>}
+        {schoolView === 'overview' && <>
+          <section className="stats">
+            <div className="stat"><span>Individual requests</span><strong>{requests.length}</strong><small>Total requests</small></div>
+            <div className="stat"><span>Open requests</span><strong>{openCount}</strong><small>Awaiting coverage</small></div>
+            <div className="stat"><span>Filled requests</span><strong>{filledCount}</strong><small>Successfully assigned</small></div>
+          </section>
+          <AdminActionCenter requests={requests} pendingApplications={pendingApplicationsCount} subjectName={subjectName} onNavigate={navTo} />
+          <section className="school-quick-actions">
+            <h2>Manage your school</h2>
+            <div className="school-quick-grid">
+              <button type="button" onClick={() => navTo('groups')}><strong>Teaching Groups</strong><span>Create or review multi-lesson groups →</span></button>
+              <button type="button" onClick={() => navTo('applications')}><strong>Applications</strong><span>Review teacher applications →</span></button>
+              <button type="button" onClick={() => navTo('offers')}><strong>Offers</strong><span>Review offers and confirmed assignments →</span></button>
+              <button type="button" onClick={() => navTo('requests')}><strong>Substitute Requests</strong><span>Manage individual requests →</span></button>
+            </div>
+          </section>
+        </>}
+        {schoolView === 'groups' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="groups" />}
+        {schoolView === 'applications' && <>
+          <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="applications" />
+          <AdminApplications token={token} requests={requests} onRequestsChanged={refreshRequests} onPendingCountChange={setPendingApplicationsCount} />
+        </>}
+        {schoolView === 'offers' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="offers" />}
+        {schoolView === 'requests' && <>
+      {showForm && <section className="form-card"><div className="card-heading"><div><h2>New substitute request</h2><p className="muted">Create a single-lesson request for your school.</p></div><button className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}>✕</button></div><form onSubmit={handleCreate} className="request-form"><label>Date<input type="date" min={today} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label><label>Class<select value={form.grade_level} onChange={(event) => setForm({ ...form, grade_level: event.target.value })} required><option value="">Please select</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label><label>Subject<select value={form.subject_id} onChange={(event) => setForm({ ...form, subject_id: event.target.value })} required><option value="">Please select</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><div className="time-row"><label>From<input type="time" value={form.start} onChange={(event) => { setForm({ ...form, start: event.target.value }); setFormError('') }} /></label><label>To<input type="time" value={form.end} onChange={(event) => { setForm({ ...form, end: event.target.value }); setFormError('') }} /></label></div><label className="wide">Note (optional)<textarea rows="3" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Important information about the lesson …" /></label>{formError && <p className="alert error form-error" role="alert">{formError}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={() => setShowForm(false)}>Cancel</button><button className="primary" disabled={busy || !subjects.length}>{busy ? 'Saving …' : 'Create request →'}</button></div></form>{!subjects.length && <p className="hint">No subjects are available. An administrator must first seed the catalogue using <code>POST /api/v1/subjects/seed</code> .</p>}</section>}
+      <section id="requests-list" className="table-card responsive-request-card"><div className="card-heading"><div><h2>Substitute requests</h2><p className="muted">View, filter and manage individual substitute requests.</p></div><button className="secondary" onClick={async () => { setError(''); try { await refreshRequests() } catch (err) { setError(err.message) } }}>↻ Refresh</button></div><RequestFilters value={requestFilters} onChange={setRequestFilters} grades={grades} count={visibleRequests.length} total={requests.length} /><div className="table-scroll" tabIndex={0} role="region" aria-label="Substitute requests-Tabelle"><table><thead><tr><th>DATE</th><th>CLASS</th><th>SUBJECT</th><th>TIME</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{visibleRequests.map((request) => <RequestRow key={request.id} request={request} token={token} grades={grades} subjects={subjects} subjectName={subjectName} onChanged={refreshRequests} />)}</tbody></table></div>{!requests.length ? <div className="empty">Noch keine Substitute requests vorhanden. Erstelle deine erste Anfrage.</div> : !visibleRequests.length && <div className="empty">No requests match your filters.</div>}</section>
+        </>}
       </main>
     </div>
   </div>
