@@ -55,7 +55,7 @@ export default function RequestRow({ request, token, grades, subjects, subjectNa
   }
 
   async function remove() {
-    if (!window.confirm(`Request #${request.id}? Delete this request? This action cannot be undone.`)) return
+    if (!window.confirm(`Delete request #${request.id}? This action cannot be undone.`)) return
     setBusy(true)
     setError('')
     try {
@@ -87,7 +87,7 @@ export default function RequestRow({ request, token, grades, subjects, subjectNa
     {editing && <tr className="edit-row"><td colSpan={6}>
       <form onSubmit={save} className="request-form edit-form">
         <label>Date<input type="date" min={new Date().toLocaleDateString('en-CA')} value={form.date} onChange={(event) => change('date', event.target.value)} required /></label>
-        <label>Classnstufe<select value={form.grade_level} onChange={(event) => change('grade_level', event.target.value)} required>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
+        <label>Class<select value={form.grade_level} onChange={(event) => change('grade_level', event.target.value)} required>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label>
         <label>Subject<select value={form.subject_id} onChange={(event) => change('subject_id', event.target.value)} required>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label>
         <div className="time-row"><label>From<input type="time" value={form.start} onChange={(event) => change('start', event.target.value)} /></label><label>To<input type="time" value={form.end} onChange={(event) => change('end', event.target.value)} /></label></div>
         <label className="wide">Note (optional)<textarea rows="2" maxLength="1000" value={form.note} onChange={(event) => change('note', event.target.value)} /></label>
