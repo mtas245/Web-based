@@ -64,3 +64,9 @@
   .teacher-account-avatar,.teacher-account-details small{display:none}
   .teacher-account-details strong{max-width:92px}
 }
+
+/* Legacy teacher mobile styles hide generic spans; restore the new account widget. */
+@media(max-width:720px){
+  .teacher-actions .teacher-account-details{display:flex}
+  .teacher-actions .teacher-account-avatar{display:grid}
+}
