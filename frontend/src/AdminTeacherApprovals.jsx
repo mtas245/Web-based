@@ -117,7 +117,7 @@ export default function AdminTeacherApprovals({ token, onPendingCountChange }) {
         {selected ? <div className="verification-review-details">
           <h3>{identity(selectedId)?.full_name || 'Teacher #' + selectedId}</h3>
           <p className="muted">{identity(selectedId)?.email || ''}</p>
-          <p className="muted">Review status: {selected.verification_status}</p>
+          <p className="muted">Review status: {({ pending_review: 'Pending review', changes_requested: 'Changes requested', verified: 'Verified', rejected: 'Rejected' })[selected.verification_status] || selected.verification_status}</p>
           {selected.education && <div className="verification-education">
             <h4>Education details (self-reported)</h4>
             <dl className="onboarding-review">
@@ -161,7 +161,7 @@ export default function AdminTeacherApprovals({ token, onPendingCountChange }) {
               onToggle={toggle} disabled={busy} label="Verified Teaching Subjects" />
           </div>
           {checked.length > 0 && <p className="verification-selection-summary">
-            {checked.length} Fachfreigabe(n) ausgewählt. Bitte jede Auswahl anhand der Supporting Documents prüfen.
+            {checked.length} subject permissions selected. Check each selection against the supporting documents.
           </p>}
           <label className="verification-review-reason">Review Notes / Reason
             <textarea rows="3" maxLength="1000" value={note} onChange={(event) => setNote(event.target.value)}
