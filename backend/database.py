@@ -1,5 +1,7 @@
 from sqlmodel import SQLModel, create_engine, Session, select
 from sqlalchemy import inspect, text
+from pathlib import Path
+import os
 
 DATABASE_URL = "sqlite:///./edusub.db"
 
