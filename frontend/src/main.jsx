@@ -12,10 +12,10 @@ import AdminActionCenter from './AdminActionCenter'
 import RequestFilters from './RequestFilters'
 import { filterRequests } from './dashboard-utils'
 import RequestRow from './RequestRow'
-import './school-portal.css'
 import './style.css'
 import './responsive-admin.css'
 import './admin-workflow.css'
+import './school-portal.css'
 
 function EduSubMark() {
   return <span className="brand-icon" aria-hidden="true">
@@ -62,6 +62,7 @@ function App() {
     setPendingTeachersCount(null)
     setError('')
     setSuccess('')
+    setSchoolView('overview')
   }
 
   useEffect(() => {
