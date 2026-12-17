@@ -4,7 +4,7 @@ import './subject-choice.css'
 
 /** Reusable, accessible subject picker; visual filtering never changes selected values. */
 export default function SubjectChoiceGrid({
-  subjects = [], selectedKeys = [], onToggle, disabled = false, label = 'Unterrichtsfächer',
+  subjects = [], selectedKeys = [], onToggle, disabled = false, label = 'Teaching subjects',
 }) {
   const [query, setQuery] = useState('')
   const groups = visibleSubjectGroups(subjects, query)
@@ -14,12 +14,12 @@ export default function SubjectChoiceGrid({
   return <div className="subject-choice">
     <div className="subject-choice-toolbar">
       <label className="subject-choice-search">
-        <span>Fächer suchen</span>
+        <span>Search subjects</span>
         <input type="search" value={query} disabled={disabled}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="z. B. Mathematik" aria-label={`${label} durchsuchen`} />
+          placeholder="e.g. Mathematics" aria-label={`${label} search`} />
       </label>
-      <span className="subject-choice-count" role="status">{selectedCount} ausgewählt</span>
+      <span className="subject-choice-count" role="status">{selectedCount} selected</span>
     </div>
     <div className="subject-choice-groups">
       {groups.map((group) => <section className="subject-choice-group" key={group.id}
@@ -37,8 +37,8 @@ export default function SubjectChoiceGrid({
           })}
         </div>
       </section>)}
-      {!groups.length && <p className="subject-choice-empty">Keine Fächer zu dieser Suche gefunden.</p>}
+      {!groups.length && <p className="subject-choice-empty">No subjects match your search.</p>}
     </div>
-    <p className="subject-choice-help">Du kannst mehrere Fächer auswählen. Die Suche verändert deine Auswahl nicht.</p>
+    <p className="subject-choice-help">You can select multiple subjects. Searching does not change your selection.</p>
   </div>
 }
