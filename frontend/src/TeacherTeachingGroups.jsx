@@ -126,7 +126,7 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
             </div>}
           </article>
         })}
-    {(applicationsOnly || applications.length > 0) && <div className="teaching-my-applications">
+    {applicationsOnly && <div className="teaching-my-applications">
       {!applicationsOnly && <h3>My group applications</h3>}
       {!applications.length && <p className="muted">You have not applied to any teaching groups yet.</p>}
       <ul>{applications.map((app) => <li key={app.id}>
