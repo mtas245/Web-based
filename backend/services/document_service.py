@@ -13,7 +13,12 @@ from fastapi import HTTPException, UploadFile
 
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 MAX_DOCUMENTS = 3
-PRIVATE_DOCUMENT_DIR = Path(__file__).resolve().parents[1] / "uploads" / "documents"
+# Private qualification files must share the durable deployment volume, not public static files.
+_DATA_DIR = os.environ.get("EDUSUB_DATA_DIR")
+PRIVATE_DOCUMENT_DIR = (
+    Path(_DATA_DIR).expanduser().resolve() / "documents"
+    if _DATA_DIR else Path(__file__).resolve().parents[1] / "uploads" / "documents"
+)
 DOCUMENT_ID_PATTERN = re.compile(r"[0-9a-f]{32}\.(?:pdf|jpg|png)\Z")
 ALLOWED_TYPES = {
     ".pdf": ("application/pdf", b"%PDF-"),
