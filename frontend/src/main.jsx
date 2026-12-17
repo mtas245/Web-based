@@ -216,9 +216,9 @@ function App() {
     return <main className="loading-screen">
       <div className="loading-card" role="status">
         <div className="brand"><EduSubMark /> EduSub</div>
-        <h2>{error ? 'Dashboard konnte nicht geladen werden' : 'Dashboard wird geladen …'}</h2>
-        <p className="muted">{error || 'Benutzerprofil und Stellvertretungsanfragen werden geladen.'}</p>
-        {error && <button className="secondary" onClick={signOut}>Zurück zur Anmeldung</button>}
+        <h2>{error ? 'Could not load dashboard' : 'Loading dashboard …'}</h2>
+        <p className="muted">{error || 'Loading your profile and substitute requests.'}</p>
+        {error && <button className="secondary" onClick={signOut}>Back to sign in</button>}
       </div>
     </main>
   }
@@ -231,6 +231,17 @@ function App() {
   }
 
   if (user.role === 'platform_admin') {
+    return <div className="app-shell"><main className="content">
+      <header className="topbar"><div className="brand"><EduSubMark /> EduSub</div>
+        <button className="secondary" type="button" onClick={signOut}>Sign out ↗</button></header>
+      <div className="page-heading"><div><span className="eyebrow dark">PLATFORM ADMINISTRATION</span>
+        <h1>Teacher qualification reviews</h1>
+        <p className="muted">Review qualifications and documents centrally. School administrators cannot access these records.</p>
+      </div></div>
+      <AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} />
+    </main></div>
+  }
+
     const schoolNav = [
     { id: 'overview', title: 'Overview', icon: '▦' },
     { id: 'groups', title: 'Teaching Groups', icon: '▤' },
@@ -239,7 +250,7 @@ function App() {
     { id: 'requests', title: 'Substitute Requests', icon: '▣' },
   ]
   const navTo = (view) => { setSchoolView(view); setError(''); setSuccess(''); window.scrollTo?.({ top: 0, behavior: 'auto' }) }
-  const firstName = user.full_name?.trim().split(/\\s+/)[0] || 'Admin'
+  const firstName = user.full_name?.trim().split(/\s+/)[0] || 'Admin'
   const schoolTitle = user.school_name || 'Your school'
   const schoolTitleForView = schoolView === 'overview'
     ? `Welcome back, ${firstName}!`
@@ -318,8 +329,8 @@ function App() {
         </>}
         {schoolView === 'offers' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="offers" />}
         {schoolView === 'requests' && <>
-      {showForm && <section className="form-card"><div className="card-heading"><div><h2>New substitute request</h2><p className="muted">Create a single-lesson request for your school.</p></div><button className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}>✕</button></div><form onSubmit={handleCreate} className="request-form"><label>Date<input type="date" min={today} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label><label>Class<select value={form.grade_level} onChange={(event) => setForm({ ...form, grade_level: event.target.value })} required><option value="">Please select</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label><label>Subject<select value={form.subject_id} onChange={(event) => setForm({ ...form, subject_id: event.target.value })} required><option value="">Please select</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><div className="time-row"><label>From<input type="time" value={form.start} onChange={(event) => { setForm({ ...form, start: event.target.value }); setFormError('') }} /></label><label>To<input type="time" value={form.end} onChange={(event) => { setForm({ ...form, end: event.target.value }); setFormError('') }} /></label></div><label className="wide">Note (optional)<textarea rows="3" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Important information about the lesson …" /></label>{formError && <p className="alert error form-error" role="alert">{formError}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={() => setShowForm(false)}>Cancel</button><button className="primary" disabled={busy || !subjects.length}>{busy ? 'Saving …' : 'Create request →'}</button></div></form>{!subjects.length && <p className="hint">No subjects are available. An administrator must first seed the catalogue using <code>POST /api/v1/subjects/seed</code> .</p>}</section>}
-      <section id="requests-list" className="table-card responsive-request-card"><div className="card-heading"><div><h2>Substitute requests</h2><p className="muted">View, filter and manage individual substitute requests.</p></div><button className="secondary" onClick={async () => { setError(''); try { await refreshRequests() } catch (err) { setError(err.message) } }}>↻ Refresh</button></div><RequestFilters value={requestFilters} onChange={setRequestFilters} grades={grades} count={visibleRequests.length} total={requests.length} /><div className="table-scroll" tabIndex={0} role="region" aria-label="Substitute requests-Tabelle"><table><thead><tr><th>DATE</th><th>CLASS</th><th>SUBJECT</th><th>TIME</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{visibleRequests.map((request) => <RequestRow key={request.id} request={request} token={token} grades={grades} subjects={subjects} subjectName={subjectName} onChanged={refreshRequests} />)}</tbody></table></div>{!requests.length ? <div className="empty">Noch keine Substitute requests vorhanden. Erstelle deine erste Anfrage.</div> : !visibleRequests.length && <div className="empty">No requests match your filters.</div>}</section>
+      {showForm && <section className="form-card"><div className="card-heading"><div><h2>New substitute request</h2><p className="muted">Create a single-lesson request for your school.</p></div><button className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}>✕</button></div><form onSubmit={handleCreate} className="request-form"><label>Date<input type="date" min={today} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label><label>Class<select value={form.grade_level} onChange={(event) => setForm({ ...form, grade_level: event.target.value })} required><option value="">Please select</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label><label>Subject<select value={form.subject_id} onChange={(event) => setForm({ ...form, subject_id: event.target.value })} required><option value="">Please select</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><div className="time-row"><label>From<input type="time" value={form.start} onChange={(event) => { setForm({ ...form, start: event.target.value }); setFormError('') }} /></label><label>To<input type="time" value={form.end} onChange={(event) => { setForm({ ...form, end: event.target.value }); setFormError('') }} /></label></div><label className="wide">Note (optional)<textarea rows="3" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Important information about the lesson …" /></label>{formError && <p className="alert error form-error" role="alert">{formError}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={() => setShowForm(false)}>Cancel</button><button className="primary" disabled={busy || !subjects.length}>{busy ? 'Saving …' : 'Create request →'}</button></div></form>{!subjects.length && <p className="hint">No subjects are available. An administrator must first seed the catalogue using <code>POST /api/v1/subjects/seed</code>.</p>}</section>}
+      <section id="requests-list" className="table-card responsive-request-card"><div className="card-heading"><div><h2>Substitute requests</h2><p className="muted">View, filter and manage individual substitute requests.</p></div><button className="secondary" onClick={async () => { setError(''); try { await refreshRequests() } catch (err) { setError(err.message) } }}>↻ Refresh</button></div><RequestFilters value={requestFilters} onChange={setRequestFilters} grades={grades} count={visibleRequests.length} total={requests.length} /><div className="table-scroll" tabIndex={0} role="region" aria-label="Substitute requests table"><table><thead><tr><th>DATE</th><th>CLASS</th><th>SUBJECT</th><th>TIME</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{visibleRequests.map((request) => <RequestRow key={request.id} request={request} token={token} grades={grades} subjects={subjects} subjectName={subjectName} onChanged={refreshRequests} />)}</tbody></table></div>{!requests.length ? <div className="empty">No substitute requests yet. Create your first request.</div> : !visibleRequests.length && <div className="empty">No requests match your filters.</div>}</section>
         </>}
       </main>
     </div>
