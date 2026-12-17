@@ -35,7 +35,7 @@ export default function TeacherGroupOffers({ token, subjects }) {
 
   async function respond(offerId, action) {
     if (action === 'accept' &&
-        !window.confirm('Diese Lektionen verbindlich übernehmen?')) return
+        !window.confirm('Accept these lessons as a confirmed assignment?')) return
     setBusyId(offerId)
     setError('')
     setNotice('')
@@ -45,49 +45,49 @@ export default function TeacherGroupOffers({ token, subjects }) {
       })
       await reload()
       setNotice(action === 'accept'
-        ? 'Angebot angenommen. Deine Lektionen sind verbindlich bestätigt.'
-        : 'Angebot abgelehnt.')
+        ? 'Offer accepted. Your lessons are now confirmed.'
+        : 'Offer declined.')
     } catch (err) { setError(err.message) }
     finally { setBusyId(null) }
   }
 
-  const getSubject = (id) => subjects.find((s) => s.id === id)?.name || `Fach #${id}`
-  const statusText = { offered: 'Offen – Antwort erforderlich', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Nicht mehr verfügbar', assignment_cancelled: 'Bestätigter Einsatz storniert' }
-  return <section className="table-card teacher-group-offers" aria-label="Meine Unterrichtsangebote">
+  const getSubject = (id) => subjects.find((s) => s.id === id)?.name || `Subject #${id}`
+  const statusText = { offered: 'Awaiting your response', accepted: 'Accepted', declined: 'Declined', cancelled: 'No longer available', assignment_cancelled: 'Confirmed assignment cancelled' }
+  return <section className="table-card teacher-group-offers" aria-label="My teaching offers">
     <div className="card-heading"><div>
-      <h2>Meine Unterrichtsangebote <span className="teacher-count">{offers.length}</span></h2>
-      <p className="muted">Nur eine Annahme macht die Lektionen verbindlich. Prüfe vorher die Uhrzeiten.</p>
+      <h2>My teaching offers <span className="teacher-count">{offers.length}</span></h2>
+      <p className="muted">An offer becomes binding only after you accept it. Check the lesson times first.</p>
     </div><button type="button" className="secondary" disabled={busyId !== null || loading}
       onClick={async () => {
         setError('')
         try { await reload() } catch (err) { setError(err.message) }
-      }}>↻ Aktualisieren</button></div>
+      }}>↻ Refresh</button></div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
-    {loading ? <p role="status">Angebote werden geladen …</p>
-      : !offers.length ? <p className="muted">Noch keine Angebote erhalten.</p>
+    {loading ? <p role="status">Loading offers …</p>
+      : !offers.length ? <p className="muted">You have not received any offers yet.</p>
         : offers.map((offer) => {
           const group = groups.find((item) => item.id === offer.group_id)
           return <article className="teaching-offer-card" key={offer.id}>
             <div className="teaching-group-item-header">
-              <h3>Angebot #{offer.id} · Version {offer.version} · {group?.title || `Gruppe #${offer.group_id}`}</h3>
+              <h3>Offer #{offer.id} · Version {offer.version} · {group?.title || `Group #${offer.group_id}`}</h3>
               <span className={'status ' + (offer.status === 'accepted' ? 'filled' : 'open')}>
                 {statusText[offer.status] || offer.status}
               </span>
             </div>
             {offer.note && <p className="muted">{offer.note}</p>}
-            {offer.assignment_cancellation && <p className="alert" role="status">Stornierung durch die Schule: {offer.assignment_cancellation.reason}</p>}
+            {offer.assignment_cancellation && <p className="alert" role="status">Cancelled by the school: {offer.assignment_cancellation.reason}</p>}
             <ul>{offer.unit_ids.map((unitId) => {
               const unit = offer.units?.find((entry) => entry.id === unitId)
               return <li key={unitId}>{unit
                 ? `${unit.date} · ${unit.start_time.slice(0,5)}–${unit.end_time.slice(0,5)} · ${unit.grade_level} · ${getSubject(unit.subject_id)}`
-                : `Lektion #${unitId}`}
+                : `Lesson #${unitId}`}
               </li>
             })}</ul>
             {offer.history?.length > 0 && <details className="teaching-offer-history">
-              <summary>Frühere Angebotsversionen ({offer.history.length})</summary>
+              <summary>Previous offer versions ({offer.history.length})</summary>
               <ol>{offer.history.map((previous) => <li key={previous.version}>
-                Version {previous.version} · {previous.status === 'declined' ? 'Abgelehnt' : previous.status === 'cancelled' ? 'Zurückgezogen' : previous.status} · {previous.unit_ids.length} Lektion(en)
+                Version {previous.version} · {previous.status === 'declined' ? 'Declined' : previous.status === 'cancelled' ? 'Withdrawn' : previous.status} · {previous.unit_ids.length} lesson(s)
                 {previous.note && <span> · {previous.note}</span>}
                 <ul>{(previous.units || []).map((unit) => <li key={unit.id}>
                   {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level} · {getSubject(unit.subject_id)}
@@ -97,10 +97,10 @@ export default function TeacherGroupOffers({ token, subjects }) {
             {offer.status === 'offered' && <div className="teaching-offer-actions">
               <button type="button" className="primary" disabled={busyId !== null}
                 onClick={() => respond(offer.id, 'accept')}>
-                {busyId === offer.id ? 'Wird verarbeitet …' : 'Angebot annehmen'}
+                {busyId === offer.id ? 'Processing …' : 'Accept offer'}
               </button>
               <button type="button" className="secondary" disabled={busyId !== null}
-                onClick={() => respond(offer.id, 'decline')}>Ablehnen</button>
+                onClick={() => respond(offer.id, 'decline')}>Decline</button>
             </div>}
           </article>
         })}
