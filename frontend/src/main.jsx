@@ -107,7 +107,7 @@ function App() {
         }
       } catch (err) {
         if (!cancelled) {
-          if (err.message.includes('Anmeldung ungültig')) signOut()
+          if (err.message.includes('Your session is invalid')) signOut()
           setError(err.message)
         }
       } finally {
