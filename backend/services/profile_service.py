@@ -10,7 +10,10 @@ from models.user import User, Role
 from models.subject import Subject, UserSubject
 from services import document_service
 
-PROFILE_PIC_DIR = "uploads/profile_pictures"
+PROFILE_PIC_DIR = (
+    str(Path(os.environ["EDUSUB_DATA_DIR"]).expanduser().resolve() / "profile_pictures")
+    if os.environ.get("EDUSUB_DATA_DIR") else "uploads/profile_pictures"
+)
 os.makedirs(PROFILE_PIC_DIR, exist_ok=True)
 
 
