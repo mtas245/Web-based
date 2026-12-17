@@ -16,6 +16,15 @@ import './style.css'
 import './responsive-admin.css'
 import './admin-workflow.css'
 
+function EduSubMark() {
+  return <span className="brand-icon" aria-hidden="true">
+    <svg viewBox="0 0 32 32" width="28" height="28" fill="none" role="presentation">
+      <path d="M16 25.5c-3.6-2.8-7.1-3.4-11-3.4V7.5c4.4 0 7.9 1 11 3.8 3.1-2.8 6.6-3.8 11-3.8v14.6c-3.9 0-7.4.6-11 3.4Z" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"/>
+      <path d="M16 11.3v14.2M8.5 13h3.3M20.2 13h3.3M8.5 17h3.3M20.2 17h3.3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/>
+    </svg>
+  </span>
+}
+
 const initialForm = { date: '', grade_level: '', subject_id: '', start: '', end: '', note: '' }
 const initialFilters = { query: '', status: 'all', grade: 'all' }
 
@@ -24,6 +33,7 @@ function App() {
   const [user, setUser] = useState(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -171,21 +181,27 @@ function App() {
   if (!token) {
     return <main className="login-layout">
       <section className="intro-panel">
-        <div className="brand brand-light"><span className="brand-icon">E</span> EduSub</div>
-        <div className="intro-copy"><span className="eyebrow">SCHULALLTAG. EINFACHER.</span><h1>Die passende Vertretung. Zur richtigen Zeit.</h1><p>Stellvertretungsanfragen zentral erfassen, verwalten und besetzen – übersichtlich und ohne Umwege.</p></div>
-        <div className="intro-foot">FHNW · Web-based Applications · Milestone 3</div>
+        <div className="brand brand-light"><EduSubMark /> EduSub</div>
+        <div className="intro-copy"><span className="eyebrow">MAKING SCHOOL STAFFING EASIER.</span><h1>The right substitute. At the right time.</h1><p>Manage substitute teaching requests, applications and placements in one clear, streamlined platform.</p></div>
       </section>
       <section className="login-panel">
         {showRegistration ? <div className="login-card"><RegisterForm onBack={() => { setShowRegistration(false); setError('') }} /></div> :
-        <div className="login-card"><span className="pill">Admin & Lehrpersonen</span><h2>Willkommen zurück</h2><p className="muted">Melde dich an, um Stellvertretungen zu verwalten oder dich zu bewerben.</p>
+        <div className="login-card"><span className="pill">School staff & substitute teachers</span><h2>Welcome back</h2><p className="muted">Sign in to manage substitute placements or apply for teaching opportunities.</p>
           <form onSubmit={handleLogin} className="stack">
-            <label>E-Mail-Adresse<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@schule.ch" required /></label>
-            <label>Passwort<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Dein Passwort" required /></label>
+            <label>Email address<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="admin@school.example" required /></label>
+            <label>Password
+              <span className="password-field">
+                <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" required />
+                <button type="button" className="password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword((previous) => !previous)}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </span>
+            </label>
             {error && <p className="alert error" role="alert">{error}</p>}
-            <button className="primary full" disabled={busy || loading}>{busy || loading ? 'Bitte warten …' : 'Anmelden →'}</button>
+            <button className="primary full" disabled={busy || loading}>{busy || loading ? 'Signing in …' : 'Sign in →'}</button>
           </form>
-          <p className="login-hint">Demo: Verwende deinen lokalen Administrator oder einen freigeschalteten Lehrpersonen-Account. Zugangsdaten werden nicht im Projekt gespeichert.</p>
-          <button className="secondary full" onClick={() => { setShowRegistration(true); setError('') }}>Als Lehrperson registrieren</button>
+          <p className="login-hint">Local demo: Use your school administrator or approved substitute teacher account. Never use real personal information in the demo.</p>
+          <button type="button" className="secondary full" onClick={() => { setShowRegistration(true); setError('') }}>Register as a substitute teacher</button>
         </div>
         }
       </section>
@@ -197,7 +213,7 @@ function App() {
   if (!user) {
     return <main className="loading-screen">
       <div className="loading-card" role="status">
-        <div className="brand"><span className="brand-icon">E</span> EduSub</div>
+        <div className="brand"><EduSubMark /> EduSub</div>
         <h2>{error ? 'Dashboard konnte nicht geladen werden' : 'Dashboard wird geladen …'}</h2>
         <p className="muted">{error || 'Benutzerprofil und Stellvertretungsanfragen werden geladen.'}</p>
         {error && <button className="secondary" onClick={signOut}>Zurück zur Anmeldung</button>}
@@ -213,11 +229,11 @@ function App() {
   }
 
   if (user.role === 'platform_admin') {
-    return <div className="app-shell"><main className="content"><header className="topbar"><div className="brand"><span className="brand-icon">E</span> EduSub</div><button className="ghost" onClick={signOut}>Abmelden ↗</button></header><div className="page-heading"><div><span className="eyebrow dark">PLATTFORMVERWALTUNG</span><h1>Lehrpersonen-Freigabe</h1><p className="muted">Qualifikationen und Nachweise werden zentral geprüft. Schuladministratoren haben keinen Zugriff auf diese Daten.</p></div></div><AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} /></main></div>
+    return <div className="app-shell"><main className="content"><header className="topbar"><div className="brand"><EduSubMark /> EduSub</div><button className="ghost" onClick={signOut}>Abmelden ↗</button></header><div className="page-heading"><div><span className="eyebrow dark">PLATTFORMVERWALTUNG</span><h1>Lehrpersonen-Freigabe</h1><p className="muted">Qualifikationen und Nachweise werden zentral geprüft. Schuladministratoren haben keinen Zugriff auf diese Daten.</p></div></div><AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} /></main></div>
   }
 
   return <div className="app-shell">
-    <aside className="sidebar"><div className="brand"><span className="brand-icon">E</span> EduSub</div><span className="nav-label">ARBEITSBEREICH</span><div className="nav-active">▦ <span>Übersicht</span></div><div className="sidebar-bottom"><div className="avatar">{user.full_name?.[0]?.toUpperCase() || 'A'}</div><div><strong>{user.full_name}</strong><small>{user.school_name || 'Schuladministration'}</small></div></div></aside>
+    <aside className="sidebar"><div className="brand"><EduSubMark /> EduSub</div><span className="nav-label">ARBEITSBEREICH</span><div className="nav-active">▦ <span>Übersicht</span></div><div className="sidebar-bottom"><div className="avatar">{user.full_name?.[0]?.toUpperCase() || 'A'}</div><div><strong>{user.full_name}</strong><small>{user.school_name || 'Schuladministration'}</small></div></div></aside>
     <div className="main-column"><header className="topbar"><div className="mobile-brand">EduSub</div><span className="topbar-caption">Stellvertretungsmanagement</span><button className="ghost" onClick={signOut}>Abmelden ↗</button></header>
       <main className="content"><div className="page-heading"><div><span className="eyebrow dark">ADMIN-DASHBOARD · {user.school_name || 'DEINE SCHULE'}</span><h1>Guten Tag, {user.full_name?.split(' ')[0] || 'Admin'} <span className="wave">👋</span></h1><p className="muted">Hier hast du die Stellvertretungsanfragen deiner Schule im Blick.</p></div><button className="primary" onClick={() => { setShowForm(true); setError(''); setSuccess(''); setFormError('') }}>＋ Neue Anfrage</button></div>
       <section className="stats"><div className="stat"><span>Anfragen gesamt</span><strong>{requests.length}</strong><small>Alle erfassten Anfragen</small></div><div className="stat"><span>Offene Anfragen</span><strong>{openCount}</strong><small>Noch nicht besetzt</small></div><div className="stat"><span>Besetzte Anfragen</span><strong>{filledCount}</strong><small>Erfolgreich vermittelt</small></div></section>
