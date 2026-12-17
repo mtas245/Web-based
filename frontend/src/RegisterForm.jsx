@@ -198,7 +198,7 @@ export default function RegisterForm({ onBack }) {
           <div><dt>Email</dt><dd>{data.email}</dd></div>
           <div><dt>Education</dt><dd>{educationName}</dd></div>
           <div><dt>Institution</dt><dd>{data.institution}</dd></div>
-          <div><dt>Abschluss / Degree programme</dt><dd>{data.program_name}</dd></div>
+          <div><dt>Qualification / degree programme</dt><dd>{data.program_name}</dd></div>
           {data.teacher_type === 'student' && <div><dt>Semester</dt><dd>{data.study_semester}</dd></div>}
           <div><dt>Documents</dt><dd>{data.documents.length} file(s)</dd></div>
           <div><dt>Preferred subjects</dt><dd>{selectedSubjects.map((s) => s.name).join(', ')}</dd></div>
