@@ -14,3 +14,11 @@
 .teacher-school-name{font-size:.8rem;font-weight:800;color:#6559c5;margin-bottom:7px}
 .teacher-pagination{display:flex;justify-content:center;align-items:center;gap:14px;padding:18px 8px;color:#68748a;font-size:.86rem;flex-wrap:wrap}
 @media(max-width:720px){.teacher-filter-controls{width:100%;justify-content:flex-start}.teacher-filter-controls .teacher-filter{flex:1 1 155px;justify-content:space-between}}
+
+/* Login polish: a reusable mark and accessible password visibility control. */
+.brand-icon svg{display:block;max-width:100%;height:auto}
+.password-field{display:block;position:relative;width:100%}
+.password-field input{padding-right:78px}
+.password-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:#5950a7;font-size:.8rem;font-weight:800;padding:8px 9px;border-radius:7px;cursor:pointer}
+.password-toggle:hover{background:#f0eefb}
+.password-toggle:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
