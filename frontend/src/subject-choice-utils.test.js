@@ -11,7 +11,7 @@ const subjects = [
 
 test('subject selection groups primary and kindergarten without changing IDs', () => {
   const groups = visibleSubjectGroups(subjects)
-  assert.deepEqual(groups.map((g) => g.title), ['Primarstufe', 'Kindergarten'])
+  assert.deepEqual(groups.map((g) => g.title), ['Primary School', 'Kindergarten'])
   assert.deepEqual(groups.map((g) => g.subjects.map((s) => s.id)), [[1, 2], [3, 4]])
 })
 
