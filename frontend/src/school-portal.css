@@ -1,0 +1,70 @@
+/* EduSub school administrator portal – role-specific navigation and compact groups. */
+.school-admin-sidebar{width:250px}
+.school-admin-sidebar .brand{margin:0 8px 56px}
+.school-admin-nav{display:grid;gap:5px}
+.school-nav-button{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:#5c6981;border-radius:10px;padding:13px 12px;text-align:left;font-weight:750;font-size:.83rem;line-height:1.35;cursor:pointer}
+.school-nav-button:hover{background:#f7f5ff;color:#5446b0}
+.school-nav-button.active{background:#f0edff;color:#5848b7}
+.school-nav-button:focus-visible,.school-sign-out:focus-visible,.school-quick-grid button:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+.school-nav-icon{flex:0 0 19px;font-size:1rem;text-align:center}
+.school-admin-sidebar .sidebar-bottom{padding:16px 4px;align-items:start}
+.school-admin-sidebar .sidebar-bottom>div:last-child{min-width:0;flex:1}
+.school-admin-sidebar .sidebar-bottom strong{max-width:100%;font-size:.77rem}
+.school-admin-sidebar .sidebar-bottom small{overflow-wrap:anywhere}
+.school-admin-topbar{gap:20px}
+.school-admin-account{display:flex;align-items:center;gap:13px;min-width:0}
+.school-admin-account-avatar{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#ece9ff;color:#5c4bb9;font-weight:800}
+.school-admin-account-info{min-width:0;display:grid;gap:3px}
+.school-admin-account-info strong{font-size:.83rem;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.school-admin-account-info small{font-size:.71rem;color:#8390a4;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.school-sign-out{border:1px solid #dedaf5;background:#f0eefb;color:#5649a9;border-radius:10px;padding:11px 15px;white-space:nowrap;font-weight:800;display:flex;gap:10px;align-items:center}
+.school-sign-out:hover{background:#e7e2fc}
+.school-admin-content{width:100%}
+.school-admin-heading{margin-bottom:27px}
+.school-admin-mobile-nav{display:none}
+.school-quick-actions{margin:26px 0;background:#fff;border:1px solid #eceef5;border-radius:15px;padding:25px}
+.school-quick-actions h2{margin:0 0 20px}
+.school-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.school-quick-grid button{border:1px solid #e6e8f2;border-radius:12px;background:#fafbff;padding:19px;text-align:left;cursor:pointer;display:grid;gap:8px;min-width:0;color:#283550}
+.school-quick-grid button:hover{border-color:#a89ae7;background:#f7f4ff}
+.school-quick-grid button strong{font-size:.94rem}
+.school-quick-grid button span{font-size:.79rem;color:#6b7791;line-height:1.45}
+.school-admin-content .teaching-groups{margin-top:0}
+.admin-compact-group{padding:19px 0}
+.admin-group-details{margin-top:14px;padding:12px 14px;background:#fafbff;border:1px solid #e8eaf2;border-radius:10px}
+.admin-group-details summary{font-size:.83rem;font-weight:800;color:#5547ac;cursor:pointer}
+.admin-group-details summary:focus-visible{outline:2px solid #675bd5;outline-offset:3px}
+.admin-group-details .teaching-group-applications{margin-top:15px}
+.admin-group-application-card{border:1px solid #e6e9f2;background:#fafbfe;padding:17px;border-radius:12px;margin:10px 0}
+.admin-group-application-card h3{font-size:.95rem;margin:0 0 7px}
+.admin-group-application-card p{font-size:.8rem}
+.admin-group-application-card ul{color:#5d6a82;font-size:.81rem;padding-left:22px}
+.school-admin-content .teaching-offer-admin{margin-top:0}
+.school-admin-content .teaching-offer-admin .teaching-unit-heading{margin-top:0}
+.school-admin-content .teaching-offer-admin .teaching-offer-card{margin-bottom:15px}
+.school-admin-content .teaching-offer-card button:has(+ span){white-space:normal}
+@media(max-width:1100px){
+ .school-admin-sidebar{width:215px}
+ .school-nav-button{padding:12px 9px;font-size:.79rem}
+ .school-admin-account-info strong,.school-admin-account-info small{max-width:160px}
+}
+@media(max-width:720px){
+ .school-admin-sidebar{display:none}
+ .school-admin-topbar{padding:10px 17px;min-height:70px;height:auto}
+ .school-admin-topbar .mobile-brand{display:block}
+ .school-admin-topbar .topbar-caption{display:none}
+ .school-admin-account{gap:8px}
+ .school-admin-account-info strong{max-width:105px;font-size:.76rem}
+ .school-admin-account-info small{max-width:105px;font-size:.66rem}
+ .school-admin-account-avatar{width:32px;height:32px;flex-basis:32px}
+ .school-sign-out{padding:9px 10px;font-size:.77rem}
+ .school-admin-mobile-nav{display:flex;flex-wrap:wrap;gap:8px;margin:-5px 0 22px}
+ .school-admin-mobile-nav .school-nav-button{width:auto;flex:1 1 calc(50% - 8px);text-align:center;justify-content:center;border:1px solid #e8e5f5;background:#fff}
+ .school-admin-mobile-nav .school-nav-button.active{background:#efedfd}
+ .school-quick-grid{grid-template-columns:1fr}
+ .school-admin-heading{margin-bottom:22px}
+}
+@media(max-width:390px){
+ .school-admin-account-avatar{display:none}
+ .school-admin-account-info small{display:none}
+}
