@@ -40,8 +40,8 @@ export default function AdminGroupOffers({ token, groups, applications }) {
 
   async function create(application) {
     const unitIds = chosenFor(application)
-    if (!unitIds.length) { setError('Wähle mindestens eine Lektion für das Angebot aus.'); return }
-    if (!window.confirm('Verbindliches Angebot für diese Lektionen an die Lehrperson senden?')) return
+    if (!unitIds.length) { setError('Select at least one lesson for this offer.'); return }
+    if (!window.confirm('Send this offer for the selected lessons to the teacher?')) return
     setBusyId(application.id)
     setError('')
     setNotice('')
@@ -51,13 +51,13 @@ export default function AdminGroupOffers({ token, groups, applications }) {
         body: JSON.stringify({ unit_ids: unitIds, note: notes[application.id]?.trim() || null }),
       })
       await reload()
-      setNotice('Das Teilangebot wurde erstellt und ist für die Lehrperson sichtbar.')
+      setNotice('The partial offer has been sent to the teacher.')
     } catch (err) { setError(err.message) }
     finally { setBusyId(null) }
   }
 
   async function cancel(offer) {
-    if (!window.confirm('Dieses noch offene Angebot zurückziehen? Die Lehrperson kann es danach nicht mehr annehmen.')) return
+    if (!window.confirm('Withdraw this pending offer? The teacher will no longer be able to accept it.')) return
     setBusyId(offer.application_id)
     setError('')
     setNotice('')
@@ -66,17 +66,17 @@ export default function AdminGroupOffers({ token, groups, applications }) {
         token, method: 'POST',
       })
       await reload()
-      setNotice('Das offene Angebot wurde zurückgezogen. Bereits bestätigte Einsätze bleiben unverändert.')
+      setNotice('The pending offer has been withdrawn. Confirmed assignments remain unchanged.')
     } catch (err) { setError(err.message) }
     finally { setBusyId(null) }
   }
 
   async function cancelAccepted(offer) {
-    if (!window.confirm('Alle bestätigten Lektionen dieses Angebots stornieren? Dies wird protokolliert und kann nicht rückgängig gemacht werden.')) return
-    const reason = window.prompt('Begründung der Stornierung (mindestens 10 Zeichen):')
+    if (!window.confirm('Cancel every confirmed lesson in this offer? This will be recorded and cannot be undone.')) return
+    const reason = window.prompt('Reason for cancellation (at least 10 characters):')
     if (reason === null) return
     if (reason.trim().length < 10 || reason.trim().length > 1000) {
-      setError('Bitte eine Begründung mit 10 bis 1000 Zeichen eingeben.')
+      setError('Please enter a reason between 10 and 1000 characters.')
       return
     }
     setBusyId(offer.application_id)
@@ -87,46 +87,46 @@ export default function AdminGroupOffers({ token, groups, applications }) {
         token, method: 'POST', body: JSON.stringify({ reason: reason.trim() }),
       })
       await reload()
-      setNotice('Der bestätigte Einsatz wurde storniert und protokolliert. Bitte Gruppen aktualisieren.')
+      setNotice('The confirmed assignment was cancelled and recorded. Please refresh teaching groups.')
     } catch (err) { setError(err.message) }
     finally { setBusyId(null) }
   }
 
-  const label = { offered: 'Angeboten', accepted: 'Angenommen', declined: 'Abgelehnt', cancelled: 'Zurückgezogen', assignment_cancelled: 'Einsatz storniert' }
+  const label = { offered: 'Offered', accepted: 'Accepted', declined: 'Declined', cancelled: 'Withdrawn', assignment_cancelled: 'Assignment cancelled' }
   return <div className="teaching-offer-admin">
     <div className="teaching-unit-heading">
-      <h3>Teilangebote</h3>
+      <h3>Partial offers</h3>
       <button type="button" className="secondary" disabled={busyId !== null}
         onClick={async () => {
           setError('')
           try { await reload() } catch (err) { setError(err.message) }
-        }}>↻ Angebote aktualisieren</button>
+        }}>↻ Refresh offers</button>
     </div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
-    {!applications.length && <p className="muted">Noch keine Teilbewerbungen vorhanden.</p>}
+    {!applications.length && <p className="muted">No teaching-group applications yet.</p>}
     {applications.map((application) => {
       const existing = offers.find((offer) => offer.application_id === application.id)
       const group = groups.find((item) => item.id === application.group_id)
       return <article className="teaching-offer-card" key={application.id}>
         <div className="teaching-group-item-header">
           <div>
-            <h4>{application.teacher_name} · {group?.title || `Gruppe #${application.group_id}`}</h4>
-            <p className="muted">{application.unit_ids.length} beworbene Lektion(en)</p>
+            <h4>{application.teacher_name} · {group?.title || `Group #${application.group_id}`}</h4>
+            <p className="muted">{application.unit_ids.length} lesson(s) applied for</p>
           </div>
           {existing && <span className={'status ' + (existing.status === 'accepted' ? 'filled' : 'open')}>
             {label[existing.status] || existing.status}
           </span>}
         </div>
         {existing && <div className="teaching-existing-offer">
-              <p className="muted">Angebot #{existing.id} · Version {existing.version} · {existing.unit_ids.length} angebotene Lektion(en). {existing.status === 'accepted' ? 'Die Lektionen sind verbindlich besetzt.' : 'Antwortstatus siehe oben.'}</p>
+              <p className="muted">Offer #{existing.id} · Version {existing.version} · {existing.unit_ids.length} lesson(s) offered. {existing.status === 'accepted' ? 'The lessons are confirmed.' : 'See offer status above.'}</p>
               <ul className="teaching-offered-units">{(existing.units || []).map((unit) => <li key={unit.id}>
                 {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level}
               </li>)}</ul>
               {existing.history?.length > 0 && <details className="teaching-offer-history">
-                <summary>Frühere Angebotsversionen ({existing.history.length})</summary>
+                <summary>Previous offer versions ({existing.history.length})</summary>
                 <ol>{existing.history.map((item) => <li key={item.version}>
-                  Version {item.version} · {label[item.status] || item.status} · {item.unit_ids.length} Lektion(en)
+                  Version {item.version} · {label[item.status] || item.status} · {item.unit_ids.length} lesson(s)
                   {item.note && <span> · {item.note}</span>}
                   <ul>{(item.units || []).map((unit) => <li key={unit.id}>
                     {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level}
@@ -134,22 +134,22 @@ export default function AdminGroupOffers({ token, groups, applications }) {
                 </li>)}</ol>
               </details>}
               {existing.assignment_cancellation && <p className="muted">
-                Storniert: {existing.assignment_cancellation.reason}
+                Cancelled: {existing.assignment_cancellation.reason}
               </p>}
               {existing.status === 'accepted' && <button type="button" className="secondary"
                 disabled={busyId !== null}
                 onClick={() => cancelAccepted(existing)}>
-                {busyId === existing.application_id ? 'Wird storniert …' : 'Bestätigten Einsatz stornieren'}
+                {busyId === existing.application_id ? 'Cancelling …' : 'Cancel confirmed assignment'}
               </button>}
               {existing.status === 'offered' && <button type="button" className="secondary" disabled={busyId !== null}
                 onClick={() => cancel(existing)}>
-                {busyId === existing.application_id ? 'Wird zurückgezogen …' : 'Offenes Angebot zurückziehen'}
+                {busyId === existing.application_id ? 'Withdrawing …' : 'Withdraw pending offer'}
               </button>}
             </div>}
         {application.status === 'pending' && group?.status === 'open' &&
             (!existing || existing.status === 'declined' || existing.status === 'cancelled')
             ? <>
-              <p className="muted">{existing ? 'Neues Angebot nach Ablehnung oder Rücknahme: passende Lektionen erneut auswählen.' : 'Wähle die Lektionen aus, die du tatsächlich anbieten möchtest:'}</p>
+              <p className="muted">{existing ? 'The previous offer was declined or withdrawn. Select eligible lessons for a revised offer.' : 'Select the lessons you want to offer:'}</p>
               <div className="teaching-app-unit-list">
                 {application.unit_ids.map((id) => {
                   const unit = group.units.find((entry) => entry.id === id)
@@ -160,21 +160,21 @@ export default function AdminGroupOffers({ token, groups, applications }) {
                       onChange={() => toggle(application, id)}/>
                     <span>{unit
                       ? `${unit.date} · ${unit.start_time.slice(0,5)}–${unit.end_time.slice(0,5)} · ${unit.grade_level}`
-                      : `Lektion #${id}`}</span>
-                    <small>{available ? 'Ausgewählt' : 'Nicht verfügbar'}</small>
+                      : `Lesson #${id}`}</span>
+                    <small>{available ? 'Selected' : 'Unavailable'}</small>
                   </label>
                 })}
               </div>
-              <label className="teaching-offer-note">Mitteilung an die Lehrperson (optional)
+              <label className="teaching-offer-note">Message to teacher (optional)
                 <textarea maxLength="1000" rows="2" value={notes[application.id] || ''}
                   onChange={(e) => setNotes((old) => ({ ...old, [application.id]: e.target.value }))}/>
               </label>
               <button className="primary" disabled={busyId !== null || !chosenFor(application).length}
                 onClick={() => create(application)}>
-                {busyId === application.id ? 'Wird gesendet …' : existing ? 'Erneutes Teilangebot senden →' : 'Teilangebot senden →'}
+                {busyId === application.id ? 'Sending …' : existing ? 'Send revised offer →' : 'Send partial offer →'}
               </button>
             </>
-            : !existing && <p className="muted">Für diese Bewerbung kann aktuell kein Angebot erstellt werden.</p>}
+            : !existing && <p className="muted">No offer can currently be made for this application.</p>}
       </article>
     })}
   </div>
