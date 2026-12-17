@@ -1,0 +1,68 @@
+/* Platform administrator – same EduSub visual system, distinct verification role. */
+.platform-admin-sidebar{width:250px}
+.platform-admin-sidebar .brand{margin:0 8px 56px}
+.platform-admin-nav{display:grid;gap:5px}
+.platform-nav-button{display:flex;align-items:center;gap:12px;width:100%;border:0;background:transparent;color:#5c6981;border-radius:10px;padding:13px 12px;text-align:left;font-weight:750;font-size:.83rem;cursor:pointer}
+.platform-nav-button span{min-width:20px;text-align:center}
+.platform-nav-button:hover{background:#f7f5ff;color:#5446b0}
+.platform-nav-button.active{background:#f0edff;color:#5848b7}
+.platform-nav-button:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+.platform-admin-topbar{gap:16px}
+.platform-account{display:flex;align-items:center;gap:12px;min-width:0}
+.platform-account-avatar{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#ece9ff;color:#5c4bb9;font-weight:800}
+.platform-account-info{display:grid;gap:3px;min-width:0}
+.platform-account-info strong{font-size:.83rem;max-width:225px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.platform-account-info small{font-size:.71rem;color:#8390a4}
+.platform-admin-content{width:100%}
+.platform-mobile-nav{display:none}
+.platform-overview-stat{display:flex;align-items:start;gap:18px;margin-bottom:22px}
+.platform-overview-stat .stat{width:min(100%,360px)}
+.platform-overview-stat>.secondary{margin-top:12px}
+.platform-overview-card{display:grid;justify-items:start;gap:12px;padding:28px}
+.platform-overview-card h2{margin:0}
+.platform-overview-card p{max-width:660px;margin:0;line-height:1.6}
+.platform-overview-card .primary{margin-top:7px}
+.platform-reviews-card{max-width:none}
+.platform-reviews-card .verification-review-grid{grid-template-columns:minmax(210px,.72fr) minmax(0,2.15fr);gap:22px}
+.platform-reviews-card .verification-review-details{padding:25px}
+.platform-reviews-card .verification-review-details>h4{border-top:1px solid #e9eaf1;padding-top:20px;margin-top:24px;font-size:1rem;color:#25324c}
+.platform-reviews-card .verification-review-details>h4:first-of-type{border-top:0;padding-top:0}
+.platform-reviews-card .verification-select{gap:8px;min-width:0}
+.platform-reviews-card .verification-select strong{overflow-wrap:anywhere}
+.platform-reviews-card .verification-select small{line-height:1.5}
+.platform-reviews-card .verification-review-actions{border-top:1px solid #e9eaf1;padding-top:19px;gap:12px}
+.platform-reviews-card .verification-review-actions .verification-changes,
+.platform-reviews-card .verification-review-actions .verification-reject{border-radius:9px;padding:11px 15px;cursor:pointer;font-weight:800}
+.platform-reviews-card .verification-changes{color:#926915;background:#fff5de;border:1px solid #f4dca4}
+.platform-reviews-card .verification-changes:hover{background:#ffedc5}
+.platform-reviews-card .verification-reject{color:#ac334b;background:#fff0f2;border:1px solid #f7cbd2}
+.platform-reviews-card .verification-reject:hover{background:#ffe3e8}
+.platform-reviews-card .verification-review-actions button:focus-visible{outline:2px solid #6255c9;outline-offset:3px}
+.platform-reviews-card .verification-review-actions button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:1100px){
+ .platform-admin-sidebar{width:215px}
+ .platform-reviews-card .verification-review-grid{grid-template-columns:minmax(185px,.75fr) minmax(0,1.5fr)}
+}
+@media(max-width:900px){
+ .platform-reviews-card .verification-review-grid{grid-template-columns:minmax(0,1fr)}
+ .platform-reviews-card .verification-review-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:720px){
+ .platform-admin-sidebar{display:none}
+ .platform-admin-topbar{padding:10px 17px;min-height:70px;height:auto}
+ .platform-admin-topbar .topbar-caption{display:block;font-size:.8rem}
+ .platform-account{gap:8px}
+ .platform-account-avatar{width:32px;height:32px;flex-basis:32px}
+ .platform-account-info strong{max-width:110px;font-size:.76rem}
+ .platform-account-info small{display:none}
+ .platform-mobile-nav{display:flex;gap:8px;margin:0 0 24px;flex-wrap:wrap}
+ .platform-mobile-nav .platform-nav-button{width:auto;flex:1 1 45%;justify-content:center;text-align:center;border:1px solid #e8e5f5;background:#fff}
+ .platform-mobile-nav .platform-nav-button.active{background:#efedfd}
+ .platform-overview-stat{flex-wrap:wrap}
+}
+@media(max-width:520px){
+ .platform-reviews-card .verification-review-list{grid-template-columns:1fr}
+ .platform-reviews-card .verification-review-details{padding:14px}
+ .platform-account-avatar{display:none}
+ .platform-admin-topbar .topbar-caption{display:none}
+}
