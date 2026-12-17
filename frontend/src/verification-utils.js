@@ -1,13 +1,13 @@
 export function checkQualificationFiles(files, existingCount) {
-  if (!files.length) return 'Bitte wähle mindestens eine Datei aus.'
-  if (files.length + existingCount > 3) return 'Es sind maximal drei Nachweise insgesamt erlaubt.'
+  if (!files.length) return 'Select at least one file.'
+  if (files.length + existingCount > 3) return 'You can upload no more than three documents in total.'
   for (const file of files) {
     const extension = file.name.split('.').pop()?.toLowerCase()
     if (!['pdf', 'jpg', 'jpeg', 'png'].includes(extension)) {
-      return 'Nur PDF-, JPG- und PNG-Dateien sind erlaubt.'
+      return 'Only PDF, JPG and PNG files are allowed.'
     }
     if (!file.size || file.size > 10 * 1024 * 1024) {
-      return 'Jede Datei muss zwischen 1 Byte und 10 MB gross sein.'
+      return 'Each file must be between 1 byte and 10 MB.'
     }
   }
   return ''
@@ -15,10 +15,10 @@ export function checkQualificationFiles(files, existingCount) {
 
 export function validReview(decision, scopes, note) {
   if (decision === 'verified' && !scopes.length) {
-    return 'Wähle mindestens eine geprüfte Fach-/Schulstufenfreigabe.'
+    return 'Select at least one verified subject and school-level permission.'
   }
   if (decision !== 'verified' && !note.trim()) {
-    return 'Bitte begründe den Prüfentscheid.'
+    return 'Please provide a reason for this review decision.'
   }
   return ''
 }
