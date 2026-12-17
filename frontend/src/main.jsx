@@ -6,7 +6,7 @@ import TeacherDashboard from './TeacherDashboard'
 import TeacherVerification from './TeacherVerification'
 import AdminApplications from './AdminApplications'
 import RegisterForm from './RegisterForm'
-import AdminTeacherApprovals from './AdminTeacherApprovals'
+import PlatformAdminPortal from './PlatformAdminPortal'
 import AdminTeachingUnits from './AdminTeachingUnits'
 import AdminActionCenter from './AdminActionCenter'
 import RequestFilters from './RequestFilters'
@@ -236,15 +236,7 @@ function App() {
   }
 
   if (user.role === 'platform_admin') {
-    return <div className="app-shell"><main className="content">
-      <header className="topbar"><div className="brand"><EduSubMark /> EduSub</div>
-        <button className="secondary" type="button" onClick={signOut}>Sign out ↗</button></header>
-      <div className="page-heading"><div><span className="eyebrow dark">PLATFORM ADMINISTRATION</span>
-        <h1>Teacher qualification reviews</h1>
-        <p className="muted">Review qualifications and documents centrally. School administrators cannot access these records.</p>
-      </div></div>
-      <AdminTeacherApprovals token={token} onPendingCountChange={setPendingTeachersCount} />
-    </main></div>
+    return <PlatformAdminPortal token={token} user={user} onLogout={signOut} onPendingCountChange={setPendingTeachersCount} />
   }
 
     const schoolNav = [
