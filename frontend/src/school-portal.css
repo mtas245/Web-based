@@ -109,3 +109,9 @@
 .school-admin-content .admin-application-meta{font-weight:500;color:#64718a}
 @media(max-width:950px){.school-admin-content .teaching-group-toolbar{flex-wrap:wrap}}
 @media(max-width:620px){.school-admin-content .teaching-group-item-actions{justify-content:flex-start}.school-admin-content .admin-lesson-row{align-items:flex-start;flex-direction:column;gap:10px}.school-admin-content .teaching-group-toolbar{justify-content:stretch}.school-admin-content .teaching-group-toolbar button{flex:1 1 auto}}
+
+/* Final school group details refinements. Keep native keyboard focus on summaries. */
+.school-admin-content .admin-group-coverage span:first-child{background:#f0f3f9;color:#485874}
+.school-admin-content .admin-group-coverage span.has-filled{background:#eaf7f1;color:#216a4d}
+.school-admin-content .admin-application-offer-status{display:inline;font-size:.8rem;color:#59677f;font-weight:650}
+@media(min-width:951px){.school-admin-content .teaching-group-toolbar{flex-wrap:nowrap}.school-admin-content .teaching-group-toolbar button{white-space:nowrap}}
