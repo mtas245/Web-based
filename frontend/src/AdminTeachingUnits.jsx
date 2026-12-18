@@ -126,26 +126,60 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
     {error && <p className="alert error" role="alert">{error}</p>}
   </section>
 
-  if (mode === 'applications') return <section className="table-card teaching-groups" aria-label="Teaching group applications">
-    <div className="card-heading"><div><h2>Teaching group applications <span className="teacher-count">{groupApplications.length}</span></h2>
-      <p className="muted">Review applications for selected lessons. Create an offer in the Offers section.</p></div>
-      <button className="secondary" type="button" disabled={busy || loading} onClick={async () => {
-        setBusy(true); try { await reload() } catch (err) { setError(err.message) } finally { setBusy(false) }
-      }}>↻ Refresh</button></div>
+  if (mode === 'applications') return <section className="table-card teaching-groups school-group-applications" aria-label="Teaching group applications">
+    <div className="card-heading">
+      <div>
+        <h2>Teaching group applications <span className="teacher-count">{groupApplications.length}</span></h2>
+        <p className="muted">Applications for teaching groups. Review each application and manage its offer in the Offers section.</p>
+      </div>
+      <button className="secondary school-app-refresh" type="button" disabled={busy || loading} onClick={async () => {
+        setBusy(true); setError(''); try { await reload() } catch (err) { setError(err.message) } finally { setBusy(false) }
+      }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh applications</button>
+    </div>
     {error && <p role="alert" className="alert error">{error}</p>}
-    {loading ? <p role="status">Loading applications …</p> :
-      !groupApplications.length ? <div className="empty">No teaching group applications yet.</div> :
-      groupApplications.map((app) => {
+    {loading ? <p role="status">Loading applications …</p>
+      : !groupApplications.length ? <div className="empty">No teaching-group applications yet.</div>
+      : <div className="school-group-application-list">{groupApplications.map((app) => {
         const group = groups.find((item) => item.id === app.group_id)
-        return <article className="teaching-group-app-entry admin-group-application-card" key={app.id}>
-          <h3>{app.teacher_name || `Teacher #${app.teacher_id}`}</h3>
-          <p className="muted">{group?.title || `Group #${app.group_id}`} · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : app.status}</p>
-          <ul>{app.unit_ids.map((id) => {
-            const unit = group?.units.find((item) => item.id === id)
-            return <li key={id}>{unit ? lessonSummary(unit, subjectName) : `Lesson #${id}`}</li>
-          })}</ul>
+        const offer = schoolOffers.find((item) => item.application_id === app.id)
+        const offerStatuses = {
+          offered: 'Awaiting teacher response', accepted: 'Assignment confirmed',
+          declined: 'Offer declined', cancelled: 'Offer withdrawn',
+          assignment_cancelled: 'Assignment cancelled',
+        }
+        return <article className="school-group-application-card" key={app.id}>
+          <div className="school-application-card-top">
+            <div>
+              <span className="school-application-eyebrow">SUBSTITUTE TEACHER</span>
+              <h3>{app.teacher_name || `Teacher #${app.teacher_id}`}</h3>
+              <p className="school-application-group-name">{group?.title || `Group #${app.group_id}`}</p>
+            </div>
+            <div className="school-application-badges">
+              <span className="school-application-badge">{app.status === 'pending' ? 'Application pending' : `Application ${app.status}`}</span>
+              {offer && <span className={'school-application-badge ' + (offer.status === 'accepted' ? 'confirmed' : offer.status === 'assignment_cancelled' ? 'cancelled' : '')}>
+                {offerStatuses[offer.status] || offer.status}
+              </span>}
+            </div>
+          </div>
+          <div className="school-application-lessons-heading">{app.unit_ids.length} {app.unit_ids.length === 1 ? 'lesson' : 'lessons'} requested</div>
+          <div className="school-application-lesson-list">
+            {app.unit_ids.map((id) => {
+              const unit = group?.units.find((item) => item.id === id)
+              return unit ? <div className="school-application-lesson" key={id}>
+                <AdminLessonDetails unit={unit} subjectName={subjectName}/>
+                <span className={`status ${unit.status}`}>{teachingUnitStatusLabel(unit.status)}</span>
+              </div> : <div className="school-application-lesson" key={id}>Lesson #{id}</div>
+            })}
+          </div>
+          <p className="school-application-next-step">{offer?.status === 'assignment_cancelled'
+            ? 'The confirmed assignment was cancelled. Its history is available under Offers.'
+            : offer?.status === 'offered'
+              ? 'An offer has been sent. Waiting for the teacher to respond.'
+              : offer?.status === 'accepted'
+                ? 'The teacher accepted the offer. These lessons are confirmed.'
+                : 'Open Offers to review available actions for this application.'}</p>
         </article>
-      })}
+      })}</div>}
   </section>
 
   return <section id="teaching-units" className="table-card teaching-groups" aria-label="Teaching Groups">
