@@ -140,14 +140,14 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
             <h1>{view === 'overview' ? `Welcome back, ${firstName}!` : NAV_ITEMS.find((item) => item.id === view)?.label}</h1>
             <p className="muted">{{
               overview: 'Your teaching opportunities, applications and offers at a glance.',
-              opportunities: 'Explore teaching groups and open substitute requests across schools.',
+              opportunities: 'Browse teaching groups and open substitute requests across participating schools.',
               offers: 'Review, accept or decline offers from schools.',
               applications: 'Track your submitted applications and their current status.',
             }[view]}</p>
           </div>
           {(view === 'opportunities' || view === 'applications') &&
             <button type="button" className="secondary" disabled={refreshing || busyId !== null} onClick={refresh}>
-              ↻ {refreshing ? 'Refreshing …' : 'Refresh requests'}
+              <span className="refresh-symbol" aria-hidden="true">↻</span> {refreshing ? 'Refreshing …' : 'Refresh requests'}
             </button>}
         </div>
 
