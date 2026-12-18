@@ -107,10 +107,7 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
     <div className="card-heading"><div>
       <h2>{applicationsOnly ? "Teaching-group applications" : "Teaching groups"} <span className="teacher-count">{applicationsOnly ? applications.length : groups.length}</span></h2>
       <p className="muted">{applicationsOnly ? "Track applications for selected lessons in teaching groups." : "Select lessons that match your verified qualifications. Applying does not confirm an assignment."}</p>
-    </div>{applicationsOnly && <button type="button" className="secondary" disabled={busy || loading} onClick={async () => {
-      setBusy(true); setError(''); setNotice('')
-      try { await load() } catch (err) { setError(err.message) } finally { setBusy(false) }
-    }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh groups</button>}</div>
+    </div></div>
     {error && <p role="alert" className="alert error">{error}</p>}
     {notice && <p role="status" className="alert success">{notice}</p>}
     {applicationsOnly ? (loading ? <p role="status" className="muted">Loading applications …</p> : null) :
@@ -154,12 +151,47 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
             </div>}
           </article>
         })}
-    {applicationsOnly && <div className="teaching-my-applications">
-      {!applicationsOnly && <h3>My group applications</h3>}
-      {!applications.length && <p className="muted">You have not applied to any teaching groups yet.</p>}
-      <ul>{applications.map((app) => <li key={app.id}>
-        Group #{app.group_id} · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : 'Withdrawn'}
-      </li>)}</ul>
-    </div>}
+    {applicationsOnly && (loading ? null : !applications.length
+      ? <div className="teacher-applications-empty">
+          <strong>No teaching-group applications yet</strong>
+          <p>When you apply for lessons in a teaching group, you can track your application and any offer here.</p>
+        </div>
+      : <div className="teacher-application-list">{applications.map((app) => {
+          const group = groups.find((item) => item.id === app.group_id)
+          const offer = latestOfferByApplication.get(app.id)
+          const lessonList = app.unit_ids.map((id) =>
+            group?.units.find((unit) => unit.id === id) || offer?.units?.find((unit) => unit.id === id))
+          const offerLabel = offer ? offerStatusLabel[offer.status] || offer.status : null
+          return <article className="teacher-application-card" key={app.id}>
+            <div className="teacher-application-header">
+              <div className="teacher-application-heading">
+                <span className="teacher-application-eyebrow">TEACHING-GROUP APPLICATION</span>
+                <h3>{group?.title || `Teaching group #${app.group_id}`}</h3>
+                {group?.school_name && <p className="teacher-application-school">{group.school_name}</p>}
+              </div>
+              <div className="teacher-application-statuses">
+                <span className="teacher-application-badge">{app.status === 'pending' ? 'Application pending' : `Application ${app.status}`}</span>
+                {offer && <span className={'teacher-application-badge ' + (offer.status === 'assignment_cancelled' || offer.status === 'cancelled' ? 'cancelled' : offer.status === 'accepted' ? 'confirmed' : '')}>{offerLabel}</span>}
+              </div>
+            </div>
+            <div className="teacher-application-lesson-count">{app.unit_ids.length} {app.unit_ids.length === 1 ? 'lesson' : 'lessons'} requested</div>
+            <div className="teacher-application-lessons">
+              {app.unit_ids.map((id, index) => <div className="teacher-application-lesson" key={id}>
+                {lessonList[index] ? <LessonDetails unit={lessonList[index]} subjectName={subjectName} /> : <strong>Lesson #{id}</strong>}
+              </div>)}
+            </div>
+            <p className="teacher-application-guidance">{offer?.status === 'assignment_cancelled'
+              ? 'Your confirmed assignment was cancelled by the school. The cancellation details are available under My offers.'
+              : offer?.status === 'offered'
+                ? 'You have an offer awaiting your response. Open My offers to accept or decline it.'
+                : offer?.status === 'accepted'
+                  ? 'You accepted this offer. Your lessons are confirmed.'
+                  : offer?.status === 'declined'
+                    ? 'You declined the offer. The application history remains available.'
+                    : offer?.status === 'cancelled'
+                      ? 'The school withdrew its offer. Your application remains on record.'
+                      : 'Your application has been submitted. You will see an offer here when a school responds.'}</p>
+          </article>
+        })}</div>)}
   </section>
 }
