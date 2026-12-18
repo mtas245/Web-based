@@ -95,3 +95,24 @@
 .teaching-offer-history ol > li { font-size: .8rem; color: #44516e; overflow-wrap: anywhere; }
 .teaching-offer-history ul { margin: 6px 0 0; padding-left: 17px; }
 .teaching-offer-history ul li { font-size: .77rem; color: #69748d; }
+
+/* Teacher lesson cards: a clear subject, date, time and class hierarchy. */
+.teacher-group-preview .card-heading p{color:#57657d;font-size:.87rem;line-height:1.55;max-width:65ch}
+.teacher-group-preview .teaching-group-item-header h3{font-size:1.05rem;line-height:1.4;color:#23324e;letter-spacing:-.015em}
+.teacher-group-preview .teaching-group-item-header{margin-bottom:15px}
+.teacher-group-preview .teaching-group-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#53617b;font-size:.82rem;font-weight:650;margin:8px 0}
+.teacher-group-preview .teaching-open-count{border:1px solid #e0e5ef;border-radius:6px;padding:3px 8px;background:#f6f8fc;color:#455671;font-size:.76rem}
+.teacher-group-preview .teaching-group-description{color:#637089;font-size:.83rem;line-height:1.6;margin:8px 0 0;max-width:70ch}
+.teacher-group-preview .teaching-app-unit{grid-template-columns:auto minmax(0,1fr) auto;min-height:83px;padding:14px 16px;gap:15px}
+.teacher-group-preview .teaching-app-unit input{width:18px;height:18px}
+.teacher-group-preview .lesson-details{display:flex;flex-direction:column;gap:7px;min-width:0}
+.teacher-group-preview .lesson-subject{color:#263451;font-size:.91rem;line-height:1.35;font-weight:800}
+.teacher-group-preview .lesson-meta{display:flex;flex-wrap:wrap;gap:7px 16px;color:#5d6b81;font-size:.78rem;font-weight:550;line-height:1.4}
+.teacher-group-preview .lesson-meta>span{white-space:nowrap}
+.teacher-group-preview .lesson-state{padding:5px 9px;border-radius:7px;font-weight:750;font-size:.72rem;white-space:nowrap}
+.teacher-group-preview .lesson-state.applied{background:#edeafd;color:#5748ae}
+.teacher-group-preview .lesson-state.eligible{background:#e8f6ed;color:#216c4c}
+.teacher-group-preview .lesson-state.unavailable{background:#eff1f5;color:#66728a}
+.teacher-group-preview .teaching-app-unit:has(input:checked){background:#f6f4ff;border-color:#b8adeb}
+.teacher-group-preview .teaching-app-unit:focus-within{outline:2px solid #675bd5;outline-offset:2px}
+@media(max-width:620px){.teacher-group-preview .teaching-app-unit{grid-template-columns:auto minmax(0,1fr);align-items:start}.teacher-group-preview .lesson-state{grid-column:2;justify-self:start}.teacher-group-preview .lesson-meta>span{white-space:normal}}
