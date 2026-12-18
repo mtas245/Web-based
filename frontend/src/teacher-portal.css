@@ -70,3 +70,10 @@
   .teacher-actions .teacher-account-details{display:flex}
   .teacher-actions .teacher-account-avatar{display:grid}
 }
+
+/* Interactive dashboard summary cards: the whole card is a keyboard-accessible link to its section. */
+.dashboard-stat-link{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-width:0;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.dashboard-stat-link:hover{transform:translateY(-2px);border-color:#b6aaf0;box-shadow:0 10px 26px rgba(70,60,135,.11)}
+.dashboard-stat-link:focus-visible{outline:3px solid #675bd5;outline-offset:3px}
+.dashboard-stat-link:active{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.dashboard-stat-link{transition:none}.dashboard-stat-link:hover{transform:none}}
