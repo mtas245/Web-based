@@ -236,7 +236,7 @@ function App() {
             {error && <p className="alert error" role="alert">{error}</p>}
             <button className="primary full" disabled={busy || loading}>{busy || loading ? 'Signing in …' : 'Sign in →'}</button>
           </form>
-          <p className="login-hint">Local demo: Use your school administrator or approved substitute teacher account. Never use real personal information in the demo.</p>
+          <p className="login-hint">EduSub project demonstration: Sign in with your school administrator or approved substitute teacher account. Use fictional test information only.</p>
           <button type="button" className="secondary full" onClick={() => { setShowRegistration(true); setError('') }}>Register as a substitute teacher</button>
         </div>
         }
