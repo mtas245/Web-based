@@ -117,6 +117,7 @@ These are **local test results**, not claims of passing CI or complete browser E
 - [Offer revisions and history](docs/OFFER-REVISIONS-AND-HISTORY.md)
 - [Confirmed assignment cancellation](docs/ACCEPTED-ASSIGNMENT-CANCELLATION.md)
 - [Deployment, persistence and local Docker guide](docs/DEPLOYMENT.md)
+- [Final verification and clean-install checklist](docs/FINAL-VERIFICATION.md)
 
 **Important:** The milestone documents reflect implementation at the dates recorded. For the current REST API contract, use the running FastAPI `/docs` and `/openapi.json`; for current functionality and limitations, use the sections above.
 
