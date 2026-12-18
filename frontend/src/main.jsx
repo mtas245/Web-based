@@ -52,6 +52,34 @@ function App() {
   const [pendingTeachersCount, setPendingTeachersCount] = useState(null)
   const [requestFilters, setRequestFilters] = useState(initialFilters)
   const [schoolView, setSchoolView] = useState('overview')
+  const [schoolMetrics, setSchoolMetrics] = useState(null)
+  const [schoolMetricsError, setSchoolMetricsError] = useState('')
+
+  // Group activity is separate from legacy individual requests. Refresh on every
+  // return to Overview so changes made in other tabs are reflected.
+  useEffect(() => {
+    if (!token || user?.role !== 'admin' || schoolView !== 'overview') return
+    let active = true
+    setSchoolMetrics(null)
+    setSchoolMetricsError('')
+    Promise.all([
+      apiRequest('/assignment-groups/', { token }),
+      apiRequest('/assignment-groups/applications/school', { token }),
+      apiRequest('/assignment-groups/offers/school', { token }),
+    ]).then(([groups, applications, offers]) => {
+      if (!active) return
+      const units = groups.flatMap((group) => group.units || [])
+      setSchoolMetrics({
+        groups: groups.length,
+        openLessons: units.filter((unit) => unit.status === 'open').length,
+        filledLessons: units.filter((unit) => unit.status === 'filled').length,
+        pendingGroupApplications: applications.filter((item) => item.status === 'pending').length,
+        pendingOffers: offers.filter((item) => item.status === 'offered').length,
+        confirmedOffers: offers.filter((item) => item.status === 'accepted').length,
+      })
+    }).catch((err) => { if (active) setSchoolMetricsError(err.message) })
+    return () => { active = false }
+  }, [token, user?.role, schoolView])
 
   function signOut() {
     sessionStorage.removeItem('edusub_token')
@@ -303,11 +331,16 @@ function App() {
         {error && <p className="alert error" role="alert">{error}</p>}
         {success && <p className="alert success" role="status">{success}</p>}
         {schoolView === 'overview' && <>
-          <section className="stats">
-            <div className="stat"><span>Individual requests</span><strong>{requests.length}</strong><small>Total requests</small></div>
-            <div className="stat"><span>Open requests</span><strong>{openCount}</strong><small>Awaiting coverage</small></div>
-            <div className="stat"><span>Filled requests</span><strong>{filledCount}</strong><small>Successfully assigned</small></div>
+          <section className="stats" aria-label="Teaching group overview">
+            <div className="stat"><span>Teaching groups</span><strong>{schoolMetrics?.groups ?? '—'}</strong><small>Groups created by your school</small></div>
+            <div className="stat"><span>Open lessons</span><strong>{schoolMetrics?.openLessons ?? '—'}</strong><small>Lessons awaiting coverage</small></div>
+            <div className="stat"><span>Filled lessons</span><strong>{schoolMetrics?.filledLessons ?? '—'}</strong><small>Currently confirmed placements</small></div>
+            <div className="stat"><span>Group applications</span><strong>{schoolMetrics?.pendingGroupApplications ?? '—'}</strong><small>Pending group applications</small></div>
+            <div className="stat"><span>Offers awaiting reply</span><strong>{schoolMetrics?.pendingOffers ?? '—'}</strong><small>Sent to teachers</small></div>
+            <div className="stat"><span>Confirmed offers</span><strong>{schoolMetrics?.confirmedOffers ?? '—'}</strong><small>Active accepted offers</small></div>
           </section>
+          {schoolMetricsError && <p className="alert error" role="alert">Teaching-group statistics could not be loaded: {schoolMetricsError}</p>}
+          <p className="muted">Individual substitute requests: {requests.length} total · {openCount} open · {filledCount} filled. These are tracked separately from teaching groups.</p>
           <AdminActionCenter requests={requests} pendingApplications={pendingApplicationsCount} subjectName={subjectName} onNavigate={navTo} />
           <section className="school-quick-actions">
             <h2>Manage your school</h2>
