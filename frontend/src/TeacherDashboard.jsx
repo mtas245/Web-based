@@ -213,14 +213,28 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
         {view === 'applications' && <>
           {viewFocus !== 'all' && <div className="teacher-smart-focus"><span>Showing {viewFocus === 'groups' ? 'teaching-group applications' : 'individual-request applications'}</span><button type="button" onClick={() => setViewFocus('all')}>Show all applications</button></div>}
           {viewFocus !== 'individual' && <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly />}
-          {viewFocus !== 'groups' && <section className="table-card"><div className="card-heading"><div><h2>Individual request applications</h2><p className="muted">Current status from the backend.</p></div></div>
-            <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>APPLIED ON</th><th>STATUS</th></tr></thead>
-              <tbody>{applications.map((item) => <tr key={item.id}>
-                <td>#{item.request_id}</td><td>{new Date(item.applied_at).toLocaleDateString('en-GB')}</td>
-                <td><span className={`status ${item.status}`}>{item.status === 'pending' ? 'Pending' : item.status === 'approved' ? 'Approved' : item.status === 'rejected' ? 'Declined' : item.status}</span></td>
-              </tr>)}</tbody>
-            </table></div>
-            {!applications.length && <div className="empty">You have not applied for any individual requests yet.</div>}
+          {viewFocus !== 'groups' && <section className="table-card teacher-individual-applications">
+            <div className="card-heading"><div>
+              <h2>Individual-request applications <span className="teacher-count">{applications.length}</span></h2>
+              <p className="muted">Track applications for single-lesson substitute requests.</p>
+            </div></div>
+            {!applications.length
+              ? <div className="teacher-applications-empty"><strong>No individual-request applications yet</strong>
+                  <p>When you apply for an individual substitute request, its status will appear here.</p></div>
+              : <div className="teacher-individual-application-list">{applications.map((item) => {
+                const request = requests.find((entry) => entry.id === item.request_id)
+                const status = item.status === 'pending' ? 'Pending review' : item.status === 'approved' ? 'Approved' : item.status === 'rejected' ? 'Declined' : item.status
+                return <article className="teacher-individual-application-card" key={item.id}>
+                  <div className="teacher-individual-application-top">
+                    <div><span className="teacher-application-eyebrow">INDIVIDUAL SUBSTITUTE REQUEST</span>
+                      <h3>{request ? subjectName(request.subject_id) : `Request #${item.request_id}`}</h3>
+                      <p>{request?.school_name || 'School'}{request ? ` · ${request.grade_level} · ${formatDate(request.date)}` : ''}</p>
+                    </div>
+                    <span className={'teacher-application-badge ' + (item.status === 'approved' ? 'confirmed' : '')}>{status}</span>
+                  </div>
+                  <p className="teacher-application-guidance">Applied on {new Date(item.applied_at).toLocaleDateString('en-GB')}</p>
+                </article>
+              })}</div>}
           </section>}
         </>}
       </main>
