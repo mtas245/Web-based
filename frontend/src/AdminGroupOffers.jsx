@@ -1,6 +1,15 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 
+function OfferLesson({ unit }) {
+  const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    .format(new Date(`${unit.date}T12:00:00`))
+  return <div className="admin-offer-lesson">
+    <strong>Class {unit.grade_level}</strong>
+    <span>{date} · {unit.start_time.slice(0, 5)}–{unit.end_time.slice(0, 5)}</span>
+  </div>
+}
+
 /** School admins can offer any nonempty subset of an existing application. */
 export default function AdminGroupOffers({ token, groups, applications }) {
   const [offers, setOffers] = useState([])
@@ -100,7 +109,7 @@ export default function AdminGroupOffers({ token, groups, applications }) {
         onClick={async () => {
           setError('')
           try { await reload() } catch (err) { setError(err.message) }
-        }}>↻ Refresh offers</button>
+        }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh offers</button>
     </div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
@@ -110,19 +119,22 @@ export default function AdminGroupOffers({ token, groups, applications }) {
       const group = groups.find((item) => item.id === application.group_id)
       return <article className="teaching-offer-card" key={application.id}>
         <div className="teaching-group-item-header">
-          <div>
-            <h4>{application.teacher_name} · {group?.title || `Group #${application.group_id}`}</h4>
-            <p className="muted">{application.unit_ids.length} lesson(s) applied for</p>
+          <div className="admin-offer-heading">
+            <span className="admin-offer-eyebrow">TEACHER · {application.teacher_name}</span>
+            <h4>{group?.title || `Group #${application.group_id}`}</h4>
+            <p>{application.unit_ids.length} {application.unit_ids.length === 1 ? 'lesson' : 'lessons'} applied for</p>
           </div>
-          {existing && <span className={'status ' + (existing.status === 'accepted' ? 'filled' : 'open')}>
+          {existing && <span className={'status ' + (existing.status === 'accepted' ? 'filled' : existing.status === 'assignment_cancelled' || existing.status === 'cancelled' ? 'closed' : 'open')}>
             {label[existing.status] || existing.status}
           </span>}
         </div>
         {existing && <div className="teaching-existing-offer">
-              <p className="muted">Offer #{existing.id} · Version {existing.version} · {existing.unit_ids.length} lesson(s) offered. {existing.status === 'accepted' ? 'The lessons are confirmed.' : 'See offer status above.'}</p>
-              <ul className="teaching-offered-units">{(existing.units || []).map((unit) => <li key={unit.id}>
-                {unit.date} · {unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)} · {unit.grade_level}
-              </li>)}</ul>
+              <div className="admin-offer-metadata">
+                <span>Offer #{existing.id}</span>
+                <span>Version {existing.version}</span>
+                <span>{existing.unit_ids.length} {existing.unit_ids.length === 1 ? 'lesson' : 'lessons'} offered</span>
+              </div>
+              <div className="admin-offer-lessons">{(existing.units || []).map((unit) => <OfferLesson key={unit.id} unit={unit} />)}</div>
               {existing.history?.length > 0 && <details className="teaching-offer-history">
                 <summary>Previous offer versions ({existing.history.length})</summary>
                 <ol>{existing.history.map((item) => <li key={item.version}>
@@ -133,15 +145,16 @@ export default function AdminGroupOffers({ token, groups, applications }) {
                   </li>)}</ul>
                 </li>)}</ol>
               </details>}
-              {existing.assignment_cancellation && <p className="muted">
-                Cancelled: {existing.assignment_cancellation.reason}
-              </p>}
-              {existing.status === 'accepted' && <button type="button" className="secondary"
+              {existing.assignment_cancellation && <div className="admin-offer-cancellation">
+                <strong>Assignment cancellation recorded</strong>
+                <p>{existing.assignment_cancellation.reason}</p>
+              </div>}
+              {existing.status === 'accepted' && <button type="button" className="secondary admin-offer-danger"
                 disabled={busyId !== null}
                 onClick={() => cancelAccepted(existing)}>
                 {busyId === existing.application_id ? 'Cancelling …' : 'Cancel confirmed assignment'}
               </button>}
-              {existing.status === 'offered' && <button type="button" className="secondary" disabled={busyId !== null}
+              {existing.status === 'offered' && <button type="button" className="secondary admin-offer-danger" disabled={busyId !== null}
                 onClick={() => cancel(existing)}>
                 {busyId === existing.application_id ? 'Withdrawing …' : 'Withdraw pending offer'}
               </button>}
