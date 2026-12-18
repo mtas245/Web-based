@@ -300,10 +300,7 @@ function App() {
           <span className="school-nav-icon" aria-hidden="true">{item.icon}</span>{item.title}
         </button>)}
       </nav>
-      <div className="sidebar-bottom">
-        <div className="avatar">{user.full_name?.[0]?.toUpperCase() || 'A'}</div>
-        <div><strong title={user.full_name}>{user.full_name}</strong><small title={schoolTitle}>{schoolTitle}</small></div>
-      </div>
+
     </aside>
     <div className="main-column">
       <header className="topbar school-admin-topbar">
