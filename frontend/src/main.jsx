@@ -332,12 +332,12 @@ function App() {
         {success && <p className="alert success" role="status">{success}</p>}
         {schoolView === 'overview' && <>
           <section className="stats" aria-label="Teaching group overview">
-            <div className="stat"><span>Teaching groups</span><strong>{schoolMetrics?.groups ?? '—'}</strong><small>Groups created by your school</small></div>
-            <div className="stat"><span>Open lessons</span><strong>{schoolMetrics?.openLessons ?? '—'}</strong><small>Lessons awaiting coverage</small></div>
-            <div className="stat"><span>Filled lessons</span><strong>{schoolMetrics?.filledLessons ?? '—'}</strong><small>Currently confirmed placements</small></div>
-            <div className="stat"><span>Group applications</span><strong>{schoolMetrics?.pendingGroupApplications ?? '—'}</strong><small>Pending group applications</small></div>
-            <div className="stat"><span>Offers awaiting reply</span><strong>{schoolMetrics?.pendingOffers ?? '—'}</strong><small>Sent to teachers</small></div>
-            <div className="stat"><span>Confirmed offers</span><strong>{schoolMetrics?.confirmedOffers ?? '—'}</strong><small>Active accepted offers</small></div>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups')} aria-label="View teaching groups"><span>Teaching groups</span><strong>{schoolMetrics?.groups ?? '—'}</strong><small>Groups created by your school</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups')} aria-label="View open lessons"><span>Open lessons</span><strong>{schoolMetrics?.openLessons ?? '—'}</strong><small>Lessons awaiting coverage</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups')} aria-label="View filled lessons"><span>Filled lessons</span><strong>{schoolMetrics?.filledLessons ?? '—'}</strong><small>Currently confirmed placements</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('applications')} aria-label="View group applications"><span>Group applications</span><strong>{schoolMetrics?.pendingGroupApplications ?? '—'}</strong><small>Pending group applications</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('offers')} aria-label="View offers awaiting reply"><span>Offers awaiting reply</span><strong>{schoolMetrics?.pendingOffers ?? '—'}</strong><small>Sent to teachers</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('offers')} aria-label="View confirmed offers"><span>Confirmed offers</span><strong>{schoolMetrics?.confirmedOffers ?? '—'}</strong><small>Active accepted offers</small></button>
           </section>
           {schoolMetricsError && <p className="alert error" role="alert">Teaching-group statistics could not be loaded: {schoolMetricsError}</p>}
           <p className="muted">Individual substitute requests: {requests.length} total · {openCount} open · {filledCount} filled. These are tracked separately from teaching groups.</p>
