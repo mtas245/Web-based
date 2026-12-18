@@ -20,10 +20,11 @@ function AdminLessonDetails({ unit, subjectName }) {
   </span>
 }
 
-export default function AdminTeachingUnits({ token, grades, subjects, mode = 'groups' }) {
+export default function AdminTeachingUnits({ token, grades, subjects, mode = 'groups', initialFilter = 'all' }) {
   const [groups, setGroups] = useState([])
   const [groupApplications, setGroupApplications] = useState([])
   const [schoolOffers, setSchoolOffers] = useState([])
+  const [filter, setFilter] = useState(initialFilter)
   const [showCreate, setShowCreate] = useState(false)
   const [title, setTitle] = useState('')
   const [note, setNote] = useState('')
@@ -121,8 +122,21 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
 
   const subjectName = (id) => subjects.find((subject) => subject.id === id)?.name || `Subject #${id}`
   const today = localISODate()
+  const filteredGroups = filter === 'open' || filter === 'filled'
+    ? groups.filter((group) => group.units.some((unit) => unit.status === filter))
+    : groups
+  const filteredApplications = filter === 'pending'
+    ? groupApplications.filter((app) => app.status === 'pending')
+    : groupApplications
+  const filterControl = (items) => <div className="school-smart-filter">
+    <label htmlFor={`school-filter-${mode}`}>Show</label>
+    <select id={`school-filter-${mode}`} value={filter} onChange={(event) => setFilter(event.target.value)}>
+      {items.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+    </select>
+    {filter !== 'all' && <button type="button" className="school-filter-clear" onClick={() => setFilter('all')}>Clear filter</button>}
+  </div>
   if (mode === 'offers') return <section className="table-card teaching-groups" aria-label="Offers">
-    {loading ? <p role="status">Loading group data …</p> : <AdminGroupOffers token={token} groups={groups} applications={groupApplications} />}
+    {loading ? <p role="status">Loading group data …</p> : <AdminGroupOffers token={token} groups={groups} applications={groupApplications} initialFilter={filter} />}
     {error && <p className="alert error" role="alert">{error}</p>}
   </section>
 
@@ -136,10 +150,11 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
         setBusy(true); setError(''); try { await reload() } catch (err) { setError(err.message) } finally { setBusy(false) }
       }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh applications</button>
     </div>
+    {filterControl([{value:'all',label:'All group applications'},{value:'pending',label:'Pending applications'}])}
     {error && <p role="alert" className="alert error">{error}</p>}
     {loading ? <p role="status">Loading applications …</p>
-      : !groupApplications.length ? <div className="empty">No teaching-group applications yet.</div>
-      : <div className="school-group-application-list">{groupApplications.map((app) => {
+      : !filteredApplications.length ? <div className="empty">{filter === 'pending' ? 'No pending teaching-group applications.' : 'No teaching-group applications yet.'}</div>
+      : <div className="school-group-application-list">{filteredApplications.map((app) => {
         const group = groups.find((item) => item.id === app.group_id)
         const offer = schoolOffers.find((item) => item.application_id === app.id)
         const offerStatuses = {
@@ -200,6 +215,7 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
         </button>
       </div>
     </div>
+    {filterControl([{value:'all',label:'All teaching groups'},{value:'open',label:'Groups with open lessons'},{value:'filled',label:'Groups with filled lessons'}])}
     {notice && <p role="status" className="alert success">{notice}</p>}
     {error && <p role="alert" className="alert error">{error}</p>}
     {showCreate && <form className="teaching-group-form" onSubmit={create}>
@@ -252,7 +268,7 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
       </div>
     </form>}
     {loading ? <p className="muted" role="status">Loading teaching groups …</p>
-      : groups.length ? <div className="teaching-group-list">{groups.map((group) => {
+      : filteredGroups.length ? <div className="teaching-group-list">{filteredGroups.map((group) => {
         const totals = summarizeUnitStatuses(group.units)
         const applicationsForGroup = groupApplications.filter((app) => app.group_id === group.id)
         const offerByApplication = new Map(schoolOffers.filter((offer) => offer.group_id === group.id).map((offer) => [offer.application_id, offer]))
@@ -279,7 +295,7 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
           <details className="admin-group-details">
             <summary>View lessons and applications <span className="admin-details-count">{group.units.length} lessons · {applicationsForGroup.length} applications</span></summary>
             <div className="admin-group-lessons">
-              {group.units.map((unit) => <div className="admin-lesson-row" key={unit.id}>
+              {group.units.filter((unit) => filter !== 'open' && filter !== 'filled' || unit.status === filter).map((unit) => <div className="admin-lesson-row" key={unit.id}>
                 <AdminLessonDetails unit={unit} subjectName={subjectName}/>
                 <span className={`status ${unit.status}`}>{teachingUnitStatusLabel(unit.status)}</span>
               </div>)}
@@ -306,6 +322,6 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
           </details>
         </article>
       })}</div>
-        : <div className="empty">No teaching groups created yet.</div>}
+        : <div className="empty">{filter === 'open' ? 'No teaching groups have open lessons.' : filter === 'filled' ? 'No teaching groups have filled lessons.' : 'No teaching groups created yet.'}</div>}
   </section>
 }
