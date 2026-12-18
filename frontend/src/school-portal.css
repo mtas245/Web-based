@@ -75,3 +75,37 @@
 .dashboard-stat-link:focus-visible{outline:3px solid #675bd5;outline-offset:3px}
 .dashboard-stat-link:active{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.dashboard-stat-link{transition:none}.dashboard-stat-link:hover{transform:none}}
+
+/* School administration visual polish: readable groups, calm controls, clear lesson hierarchy. */
+.school-admin-heading .muted{color:#52617b;font-size:.94rem;line-height:1.6;max-width:66ch}
+.school-admin-content .card-heading .muted{color:#57657d;font-size:.86rem;line-height:1.55;max-width:63ch}
+.school-admin-content .teaching-group-toolbar{display:flex;gap:9px;align-items:center;justify-content:flex-end}
+.school-admin-content .teaching-group-toolbar button.secondary{display:inline-flex;align-items:center;gap:7px;min-height:40px;background:#fff;border:1px solid #dfe1ee;border-radius:9px;padding:9px 13px;box-shadow:0 1px 3px #2d316009;font-size:.82rem;color:#5146a5;font-weight:750}
+.school-admin-content .teaching-group-toolbar button.secondary:hover{background:#f8f7ff;border-color:#b7adee}
+.school-admin-content .teaching-group-toolbar button.primary{min-height:40px;padding:10px 15px;font-size:.84rem}
+.school-admin-content .teaching-group-toolbar button:focus-visible{outline:2px solid #675bd5;outline-offset:3px}
+.school-admin-content .teaching-group-toolbar .refresh-symbol{font-size:1.1em}
+.school-admin-content .admin-compact-group{padding:23px 0}
+.school-admin-content .admin-compact-group h3{font-size:1.06rem;color:#23324e;letter-spacing:-.015em;line-height:1.4;margin-bottom:10px}
+.school-admin-content .admin-group-overview{min-width:0;flex:1}
+.school-admin-content .admin-group-meta{display:flex;gap:8px 13px;flex-wrap:wrap;color:#56647b;font-weight:650;font-size:.82rem}
+.school-admin-content .admin-group-meta span+span{padding-left:13px;border-left:1px solid #dfe4ed}
+.school-admin-content .admin-group-coverage{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}
+.school-admin-content .admin-group-coverage span{border-radius:7px;background:#f0f3f9;color:#485874;font-weight:750;padding:5px 10px;font-size:.76rem}
+.school-admin-content .admin-group-coverage span:first-child{background:#eaf7f1;color:#216a4d}
+.school-admin-content .admin-group-description{font-size:.85rem;line-height:1.6;color:#607089;max-width:70ch;margin:11px 0 0}
+.school-admin-content .teaching-group-item-actions{justify-content:flex-end;flex-shrink:0}
+.school-admin-content .admin-group-close{min-height:38px;border:1px solid #e4d7d9;border-radius:9px;color:#9b4051;background:#fff8f9;padding:8px 13px;font-size:.8rem;font-weight:750}
+.school-admin-content .admin-group-close:hover{background:#ffedf0;border-color:#d2a9b1}
+.school-admin-content .admin-group-details{margin-top:19px;padding:13px 16px;background:#fafbfe}
+.school-admin-content .admin-group-details summary{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;color:#5446ac;font-size:.86rem;line-height:1.4}
+.school-admin-content .admin-details-count{font-weight:600;color:#69768e;font-size:.76rem}
+.school-admin-content .admin-group-lessons{display:grid;gap:9px;margin-top:17px}
+.school-admin-content .admin-lesson-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 16px;background:white;border:1px solid #e5e8f0;border-radius:11px}
+.school-admin-content .admin-lesson-details{display:grid;gap:7px;min-width:0}
+.school-admin-content .admin-lesson-details strong{font-size:.91rem;color:#263451}
+.school-admin-content .admin-lesson-meta{display:flex;flex-wrap:wrap;gap:7px 16px;color:#5d6b81;font-size:.78rem;line-height:1.45}
+.school-admin-content .admin-lesson-row .status{flex-shrink:0}
+.school-admin-content .admin-application-meta{font-weight:500;color:#64718a}
+@media(max-width:950px){.school-admin-content .teaching-group-toolbar{flex-wrap:wrap}}
+@media(max-width:620px){.school-admin-content .teaching-group-item-actions{justify-content:flex-start}.school-admin-content .admin-lesson-row{align-items:flex-start;flex-direction:column;gap:10px}.school-admin-content .teaching-group-toolbar{justify-content:stretch}.school-admin-content .teaching-group-toolbar button{flex:1 1 auto}}
