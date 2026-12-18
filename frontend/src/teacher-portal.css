@@ -86,3 +86,12 @@
 .teacher-portal-main .card-heading button.secondary:focus-visible,.teacher-page-heading button.secondary:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
 .refresh-symbol{display:inline-block;font-size:1.1em;line-height:1}
 @media(max-width:600px){.teacher-page-heading button.secondary{width:auto;max-width:100%}}
+
+/* Clear, reversible dashboard-focused result views. */
+.teacher-smart-focus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;background:#fafbfe;border:1px solid #e2e6f0;border-radius:10px;font-size:.82rem;color:#52617b;font-weight:700}
+.teacher-smart-focus label{font-size:.81rem;color:#52617b}
+.teacher-smart-focus select{width:auto;min-width:185px;max-width:100%;font-size:.83rem;padding:9px 11px}
+.teacher-smart-focus button{border:0;background:transparent;color:#5548af;font-size:.8rem;font-weight:800;padding:8px 10px;border-radius:8px}
+.teacher-smart-focus button:hover{background:#efecfc}
+.teacher-smart-focus button:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+@media(max-width:600px){.teacher-smart-focus select{min-width:0;width:100%}}
