@@ -19,6 +19,8 @@ export default function AdminGroupOffers({ token, groups, applications, initialF
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [cancellationId, setCancellationId] = useState(null)
+  const [cancellationReason, setCancellationReason] = useState('')
 
   async function reload() {
     const result = await apiRequest('/assignment-groups/offers/school', { token })
@@ -82,11 +84,9 @@ export default function AdminGroupOffers({ token, groups, applications, initialF
   }
 
   async function cancelAccepted(offer) {
-    if (!window.confirm('Cancel every confirmed lesson in this offer? This will be recorded and cannot be undone.')) return
-    const reason = window.prompt('Reason for cancellation (at least 10 characters):')
-    if (reason === null) return
-    if (reason.trim().length < 10 || reason.trim().length > 1000) {
-      setError('Please enter a reason between 10 and 1000 characters.')
+    const reason = cancellationReason.trim()
+    if (reason.length < 10 || reason.length > 1000) {
+      setError('Please enter a cancellation reason between 10 and 1000 characters.')
       return
     }
     setBusyId(offer.application_id)
@@ -97,7 +97,9 @@ export default function AdminGroupOffers({ token, groups, applications, initialF
         token, method: 'POST', body: JSON.stringify({ reason: reason.trim() }),
       })
       await reload()
-      setNotice('The confirmed assignment was cancelled and recorded. Please refresh teaching groups.')
+      setNotice('The confirmed assignment was cancelled and recorded. The affected lessons are available again.')
+      setCancellationId(null)
+      setCancellationReason('')
     } catch (err) { setError(err.message) }
     finally { setBusyId(null) }
   }
@@ -167,11 +169,32 @@ export default function AdminGroupOffers({ token, groups, applications, initialF
                 <strong>Assignment cancellation recorded</strong>
                 <p>{existing.assignment_cancellation.reason}</p>
               </div>}
-              {existing.status === 'accepted' && <button type="button" className="secondary admin-offer-danger"
-                disabled={busyId !== null}
-                onClick={() => cancelAccepted(existing)}>
-                {busyId === existing.application_id ? 'Cancelling …' : 'Cancel confirmed assignment'}
-              </button>}
+              {existing.status === 'accepted' && <>
+                <button type="button" className="secondary admin-offer-danger"
+                  disabled={busyId !== null}
+                  aria-expanded={cancellationId === existing.id}
+                  onClick={() => { setError(''); setCancellationReason(''); setCancellationId(cancellationId === existing.id ? null : existing.id) }}>
+                  {cancellationId === existing.id ? 'Close cancellation form' : 'Cancel confirmed assignment'}
+                </button>
+                {cancellationId === existing.id && <div className="admin-cancel-confirmation">
+                  <h5>Cancel this confirmed assignment?</h5>
+                  <p>This will release all {existing.unit_ids.length} confirmed {existing.unit_ids.length === 1 ? 'lesson' : 'lessons'} in this offer. The cancellation is recorded and cannot be undone.</p>
+                  <label htmlFor={`cancellation-reason-${existing.id}`}>Reason for cancellation <span>(10–1000 characters)</span></label>
+                  <textarea id={`cancellation-reason-${existing.id}`} rows={3} maxLength={1000} minLength={10}
+                    value={cancellationReason} disabled={busyId !== null}
+                    onChange={(event) => setCancellationReason(event.target.value)}
+                    placeholder="Explain why this assignment must be cancelled…" />
+                  <div className="admin-cancel-actions">
+                    <button type="button" className="secondary" disabled={busyId !== null}
+                      onClick={() => { setCancellationId(null); setCancellationReason(''); setError('') }}>Keep assignment</button>
+                    <button type="button" className="admin-cancel-submit"
+                      disabled={busyId !== null || cancellationReason.trim().length < 10}
+                      onClick={() => cancelAccepted(existing)}>
+                      {busyId === existing.application_id ? 'Cancelling …' : 'Confirm cancellation'}
+                    </button>
+                  </div>
+                </div>}
+              </>}
               {existing.status === 'offered' && <button type="button" className="secondary admin-offer-danger" disabled={busyId !== null}
                 onClick={() => cancel(existing)}>
                 {busyId === existing.application_id ? 'Withdrawing …' : 'Withdraw pending offer'}
