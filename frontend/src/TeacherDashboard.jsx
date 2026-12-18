@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 import EduSubBrand from './EduSubBrand'
 import TeacherTeachingGroups from './TeacherTeachingGroups'
@@ -28,6 +28,32 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [groupMetrics, setGroupMetrics] = useState(null)
+  const [groupMetricsError, setGroupMetricsError] = useState('')
+
+  // Refresh group statistics each time Overview opens. Child views own their
+  // own application/offer mutations; they do not modify these counters directly.
+  useEffect(() => {
+    if (view !== 'overview') return
+    let active = true
+    setGroupMetrics(null)
+    setGroupMetricsError('')
+    Promise.all([
+      apiRequest('/assignment-groups/open', { token }),
+      apiRequest('/assignment-groups/applications/my', { token }),
+      apiRequest('/assignment-groups/offers/my', { token }),
+    ]).then(([groups, groupApplications, offers]) => {
+      if (!active) return
+      setGroupMetrics({
+        openLessons: groups.flatMap((group) => group.units || []).filter((unit) => unit.status === 'open').length,
+        groupApplications: groupApplications.length,
+        pendingOffers: offers.filter((offer) => offer.status === 'offered').length,
+        confirmedLessons: offers.filter((offer) => offer.status === 'accepted')
+          .reduce((sum, offer) => sum + offer.unit_ids.length, 0),
+      })
+    }).catch((err) => { if (active) setGroupMetricsError(err.message) })
+    return () => { active = false }
+  }, [token, view])
 
   const appliedIds = new Set(applications.map((item) => item.request_id))
   const visibleRequests = requests.filter((item) =>
@@ -129,17 +155,21 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
         {notice && <p className="alert success" role="status">{notice}</p>}
 
         {view === 'overview' && <>
-          <div className="teacher-overview-stats">
-            <div className="stat"><span>Open individual requests</span><strong>{requests.length}</strong><small>Across participating schools</small></div>
-            <div className="stat"><span>My individual applications</span><strong>{applications.length}</strong><small>Track your submissions</small></div>
-            <div className="stat"><span>Pending individual applications</span><strong>{applications.filter((item) => item.status === 'pending').length}</strong><small>Awaiting a school decision</small></div>
+          <div className="teacher-overview-stats" aria-label="Teaching activity overview">
+            <div className="stat"><span>Open group lessons</span><strong>{groupMetrics?.openLessons ?? '—'}</strong><small>Available in teaching groups</small></div>
+            <div className="stat"><span>My group applications</span><strong>{groupMetrics?.groupApplications ?? '—'}</strong><small>Teaching-group submissions</small></div>
+            <div className="stat"><span>Offers awaiting my reply</span><strong>{groupMetrics?.pendingOffers ?? '—'}</strong><small>Offers to accept or decline</small></div>
+            <div className="stat"><span>My confirmed lessons</span><strong>{groupMetrics?.confirmedLessons ?? '—'}</strong><small>Active confirmed group lessons</small></div>
+            <div className="stat"><span>Open individual requests</span><strong>{requests.length}</strong><small>Single-lesson opportunities</small></div>
+            <div className="stat"><span>My individual applications</span><strong>{applications.length}</strong><small>{applications.filter((item) => item.status === 'pending').length} pending</small></div>
           </div>
+          {groupMetricsError && <p className="alert error" role="alert">Teaching-group statistics could not be loaded: {groupMetricsError}</p>}
           <div className="teacher-overview-links">
             <section className="table-card teacher-overview-card"><h2>Find teaching opportunities</h2><p className="muted">Browse teaching groups, select eligible lessons and apply to schools.</p><button type="button" className="primary" onClick={() => navigate('opportunities')}>Browse opportunities →</button></section>
             <section className="table-card teacher-overview-card"><h2>My teaching offers</h2><p className="muted">Review new offers and track confirmed or cancelled assignments.</p><button type="button" className="secondary" onClick={() => navigate('offers')}>View my offers →</button></section>
             <section className="table-card teacher-overview-card"><h2>My applications</h2><p className="muted">See your teaching-group applications and individual request applications.</p><button type="button" className="secondary" onClick={() => navigate('applications')}>View applications →</button></section>
           </div>
-          <p className="muted teacher-overview-disclaimer">The overview counters refer to individual substitute requests. Teaching-group offers and applications are available in their dedicated sections.</p>
+          <p className="muted teacher-overview-disclaimer">Teaching-group and individual-request metrics are shown separately. Cancelled assignments do not count as confirmed lessons.</p>
         </>}
 
         {view === 'opportunities' && <>
