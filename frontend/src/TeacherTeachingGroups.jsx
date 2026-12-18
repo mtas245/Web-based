@@ -3,8 +3,18 @@ import { apiRequest } from './api'
 import { hasVerifiedLessonScope } from './teaching-unit-utils'
 import './teaching-units.css'
 
-function lessonLabel(unit, nameOf) {
-  return `${unit.date} · ${unit.start_time.slice(0, 5)}–${unit.end_time.slice(0, 5)} · ${unit.grade_level} · ${nameOf(unit.subject_id)}`
+function LessonDetails({ unit, subjectName }) {
+  const formattedDate = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(`${unit.date}T12:00:00`))
+  return <span className="lesson-details">
+    <strong className="lesson-subject">{subjectName(unit.subject_id)}</strong>
+    <span className="lesson-meta">
+      <span><span aria-hidden="true">▦</span> {formattedDate}</span>
+      <span><span aria-hidden="true">◷</span> {unit.start_time.slice(0, 5)}–{unit.end_time.slice(0, 5)}</span>
+      <span>Class {unit.grade_level}</span>
+    </span>
+  </span>
 }
 
 export default function TeacherTeachingGroups({ token, subjects, applicationsOnly = false }) {
@@ -87,7 +97,7 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
     </div><button type="button" className="secondary" disabled={busy || loading} onClick={async () => {
       setBusy(true); setError(''); setNotice('')
       try { await load() } catch (err) { setError(err.message) } finally { setBusy(false) }
-    }}>↻ Refresh</button></div>
+    }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh groups</button></div>
     {error && <p role="alert" className="alert error">{error}</p>}
     {notice && <p role="status" className="alert success">{notice}</p>}
     {applicationsOnly ? (loading ? <p role="status" className="muted">Loading applications …</p> : null) :
@@ -99,8 +109,8 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
           return <article key={group.id} className="teaching-group-item">
             <div className="teaching-group-item-header"><div>
               <h3>{group.title}</h3>
-              <p className="muted">{group.school_name || 'School'} · {group.units.length} open lesson(s)</p>
-              {group.note && <p className="muted">{group.note}</p>}
+              <div className="teaching-group-meta"><span>{group.school_name || 'School'}</span><span className="teaching-open-count">{group.units.filter((unit) => unit.status === 'open').length} open lessons</span></div>
+              {group.note && <p className="teaching-group-description">{group.note}</p>}
             </div>
               {application && <span className="status open">✓ Application pending</span>}
             </div>
@@ -112,8 +122,8 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
                   <input type="checkbox" checked={application ? Boolean(previouslySelected) : selected.includes(unit.id)}
                     disabled={busy || Boolean(application) || !eligible}
                     onChange={() => toggle(group.id, unit.id)} />
-                  <span>{lessonLabel(unit, subjectName)}</span>
-                  <small>{previouslySelected ? 'Applied' : eligible ? 'Eligible' : 'Not qualified'}</small>
+                  <LessonDetails unit={unit} subjectName={subjectName} />
+                  <small className={'lesson-state ' + (previouslySelected ? 'applied' : eligible ? 'eligible' : 'unavailable')}>{previouslySelected ? 'Applied' : eligible ? 'Eligible' : 'Not qualified'}</small>
                 </label>
               })}
             </div>
