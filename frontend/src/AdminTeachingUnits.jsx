@@ -293,7 +293,7 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
             </div>
           </div>
           <details className="admin-group-details">
-            <summary>View lessons and applications <span className="admin-details-count">{group.units.length} lessons · {applicationsForGroup.length} applications</span></summary>
+            <summary><span className="admin-details-label">View lessons and applications</span><span className="admin-details-count">{group.units.length} lessons · {applicationsForGroup.length} applications</span></summary>
             <div className="admin-group-lessons">
               {group.units.filter((unit) => filter !== 'open' && filter !== 'filled' || unit.status === filter).map((unit) => <div className="admin-lesson-row" key={unit.id}>
                 <AdminLessonDetails unit={unit} subjectName={subjectName}/>
@@ -303,15 +303,20 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
             <div className="teaching-group-applications">
               <h4>Group applications · {applicationsForGroup.length}</h4>
               {applicationsForGroup.map((app) => <div key={app.id} className="teaching-group-app-entry">
-                <strong>{app.teacher_name || 'Teacher #' + app.teacher_id}</strong>
-                <span className="admin-application-meta"> · {app.unit_ids.length} {app.unit_ids.length === 1 ? 'lesson' : 'lessons'} · Application {app.status === 'pending' ? 'pending' : app.status}</span>
-                {offerByApplication.get(app.id) && <span className="admin-application-offer-status"> · {({
-                  offered: 'Offer awaiting teacher response',
-                  accepted: 'Assignment confirmed',
-                  declined: 'Offer declined',
-                  cancelled: 'Offer withdrawn',
-                  assignment_cancelled: 'Assignment cancelled',
-                })[offerByApplication.get(app.id).status] || offerByApplication.get(app.id).status}</span>}
+                <div className="admin-group-application-heading">
+                  <strong>{app.teacher_name || 'Teacher #' + app.teacher_id}</strong>
+                  <span className="admin-application-meta">{app.unit_ids.length} {app.unit_ids.length === 1 ? 'lesson' : 'lessons'} requested</span>
+                </div>
+                <div className="admin-group-application-badges">
+                  <span className="admin-group-application-badge">{app.status === 'pending' ? 'Application pending' : `Application ${app.status}`}</span>
+                  {offerByApplication.get(app.id) && <span className={'admin-group-application-badge ' + (offerByApplication.get(app.id).status === 'assignment_cancelled' ? 'cancelled' : offerByApplication.get(app.id).status === 'accepted' ? 'confirmed' : '')}>{({
+                    offered: 'Offer awaiting teacher response',
+                    accepted: 'Assignment confirmed',
+                    declined: 'Offer declined',
+                    cancelled: 'Offer withdrawn',
+                    assignment_cancelled: 'Assignment cancelled',
+                  })[offerByApplication.get(app.id).status] || offerByApplication.get(app.id).status}</span>}
+                </div>
                 <ul>{app.unit_ids.map((unitId) => {
                   const unit = group.units.find((item) => item.id === unitId)
                   return <li key={unitId}>{unit ? lessonSummary(unit, subjectName) : 'Lesson #' + unitId}</li>
