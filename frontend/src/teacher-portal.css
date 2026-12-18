@@ -77,3 +77,12 @@
 .dashboard-stat-link:focus-visible{outline:3px solid #675bd5;outline-offset:3px}
 .dashboard-stat-link:active{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.dashboard-stat-link{transition:none}.dashboard-stat-link:hover{transform:none}}
+
+/* Restrained typography and compact refresh controls for teacher screens. */
+.teacher-page-heading .muted{color:#52617b;font-size:.94rem;line-height:1.6;max-width:65ch}
+.teacher-portal-main .card-heading .muted{color:#59677f;line-height:1.55}
+.teacher-portal-main .card-heading button.secondary,.teacher-page-heading button.secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:9px 13px;background:#fff;border:1px solid #dfe1ee;border-radius:9px;box-shadow:0 1px 3px #2d316009;color:#5146a5;font-size:.82rem;font-weight:750;line-height:1.3;white-space:nowrap}
+.teacher-portal-main .card-heading button.secondary:hover,.teacher-page-heading button.secondary:hover{background:#f8f7ff;border-color:#b7adee}
+.teacher-portal-main .card-heading button.secondary:focus-visible,.teacher-page-heading button.secondary:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+.refresh-symbol{display:inline-block;font-size:1.1em;line-height:1}
+@media(max-width:600px){.teacher-page-heading button.secondary{width:auto;max-width:100%}}
