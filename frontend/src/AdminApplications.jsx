@@ -71,7 +71,7 @@ export default function AdminApplications({ token, requests, onRequestsChanged, 
   }
 
   return <section id="pending-applications" className="table-card" aria-label="Application management">
-    <div className="card-heading"><div><h2>Pending applications <span className="teacher-count">{applications.length}</span></h2><p className="muted">Review applications for individual requests and approve or decline them.</p></div><button className="secondary" disabled={loading || busyId !== null} onClick={refresh}>↻ Refresh</button></div>
+    <div className="card-heading"><div><h2>Individual-request applications <span className="teacher-count">{applications.length}</span></h2><p className="muted">Pending applications for individual substitute requests. Review and approve or decline them separately from teaching groups.</p></div><button className="secondary" disabled={loading || busyId !== null} onClick={refresh}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh applications</button></div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
     {loading ? <p className="muted">Loading applications …</p> : <>
