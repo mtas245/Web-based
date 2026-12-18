@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 
 /** An offer becomes binding only after teacher acceptance. */
-export default function TeacherGroupOffers({ token, subjects }) {
+export default function TeacherGroupOffers({ token, subjects, initialFilter = 'all' }) {
   const [offers, setOffers] = useState([])
+  const [statusFilter, setStatusFilter] = useState(initialFilter)
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState(null)
@@ -52,6 +53,7 @@ export default function TeacherGroupOffers({ token, subjects }) {
   }
 
   const getSubject = (id) => subjects.find((s) => s.id === id)?.name || `Subject #${id}`
+  const visibleOffers = statusFilter === 'all' ? offers : offers.filter((offer) => offer.status === statusFilter)
   const statusText = { offered: 'Awaiting your response', accepted: 'Accepted', declined: 'Declined', cancelled: 'No longer available', assignment_cancelled: 'Confirmed assignment cancelled' }
   return <section className="table-card teacher-group-offers" aria-label="My teaching offers">
     <div className="card-heading"><div>
@@ -62,11 +64,23 @@ export default function TeacherGroupOffers({ token, subjects }) {
         setError('')
         try { await reload() } catch (err) { setError(err.message) }
       }}>↻ Refresh</button></div>
+    <div className="teacher-smart-focus">
+      <label htmlFor="teacher-offer-status-filter">Show offers</label>
+      <select id="teacher-offer-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        <option value="all">All offers</option>
+        <option value="offered">Awaiting my reply</option>
+        <option value="accepted">Confirmed assignments</option>
+        <option value="assignment_cancelled">Cancelled assignments</option>
+        <option value="declined">Declined offers</option>
+        <option value="cancelled">Withdrawn offers</option>
+      </select>
+      {statusFilter !== 'all' && <button type="button" onClick={() => setStatusFilter('all')}>Clear filter</button>}
+    </div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
     {loading ? <p role="status">Loading offers …</p>
-      : !offers.length ? <p className="muted">You have not received any offers yet.</p>
-        : offers.map((offer) => {
+      : !visibleOffers.length ? <div className="empty">{statusFilter === 'all' ? 'You have not received any offers yet.' : 'No offers match this filter.'}</div>
+        : visibleOffers.map((offer) => {
           const group = groups.find((item) => item.id === offer.group_id)
           return <article className="teaching-offer-card" key={offer.id}>
             <div className="teaching-group-item-header">
