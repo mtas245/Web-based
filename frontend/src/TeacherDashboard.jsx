@@ -19,6 +19,7 @@ const NAV_ITEMS = [
 /** Role-focused teacher portal; only the API decides whether an application is allowed. */
 export default function TeacherDashboard({ token, user, subjects, initialRequests, initialApplications, onLogout }) {
   const [view, setView] = useState('overview')
+  const [viewFocus, setViewFocus] = useState('all')
   const [requests, setRequests] = useState(initialRequests)
   const [applications, setApplications] = useState(initialApplications)
   const [grade, setGrade] = useState('all')
@@ -107,7 +108,8 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
     }
   }
 
-  const navigate = (next) => {
+  const navigate = (next, focus = 'all') => {
+    setViewFocus(focus)
     setView(next)
     setError('')
     setNotice('')
@@ -158,12 +160,12 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
 
         {view === 'overview' && <>
           <div className="teacher-overview-stats" aria-label="Teaching activity overview">
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('opportunities')} aria-label="View open group lessons"><span>Open group lessons</span><strong>{groupMetrics?.openLessons ?? '—'}</strong><small>Available in teaching groups</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('applications')} aria-label="View my group applications"><span>My group applications</span><strong>{groupMetrics?.groupApplications ?? '—'}</strong><small>Teaching-group submissions</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('offers')} aria-label="View offers awaiting my reply"><span>Offers awaiting my reply</span><strong>{groupMetrics?.pendingOffers ?? '—'}</strong><small>Offers to accept or decline</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('offers')} aria-label="View my confirmed lessons"><span>My confirmed lessons</span><strong>{groupMetrics?.confirmedLessons ?? '—'}</strong><small>Active confirmed group lessons</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('opportunities')} aria-label="View open individual requests"><span>Open individual requests</span><strong>{requests.length}</strong><small>Single-lesson opportunities</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('applications')} aria-label="View my individual applications"><span>My individual applications</span><strong>{applications.length}</strong><small>{applications.filter((item) => item.status === 'pending').length} pending</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('opportunities', 'groups')} aria-label="View open group lessons"><span>Open group lessons</span><strong>{groupMetrics?.openLessons ?? '—'}</strong><small>Available in teaching groups</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('applications', 'groups')} aria-label="View my group applications"><span>My group applications</span><strong>{groupMetrics?.groupApplications ?? '—'}</strong><small>Teaching-group submissions</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('offers', 'offered')} aria-label="View offers awaiting my reply"><span>Offers awaiting my reply</span><strong>{groupMetrics?.pendingOffers ?? '—'}</strong><small>Offers to accept or decline</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('offers', 'accepted')} aria-label="View my confirmed lessons"><span>My confirmed lessons</span><strong>{groupMetrics?.confirmedLessons ?? '—'}</strong><small>Active confirmed group lessons</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('opportunities', 'individual')} aria-label="View open individual requests"><span>Open individual requests</span><strong>{requests.length}</strong><small>Single-lesson opportunities</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('applications', 'individual')} aria-label="View my individual applications"><span>My individual applications</span><strong>{applications.length}</strong><small>{applications.filter((item) => item.status === 'pending').length} pending</small></button>
           </div>
           {groupMetricsError && <p className="alert error" role="alert">Teaching-group statistics could not be loaded: {groupMetricsError}</p>}
           <div className="teacher-overview-links">
@@ -175,8 +177,9 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
         </>}
 
         {view === 'opportunities' && <>
-          <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly={false} refreshKey={groupsRefreshKey} />
-          <section className="table-card">
+          {viewFocus !== 'all' && <div className="teacher-smart-focus"><span>Showing {viewFocus === 'groups' ? 'open teaching-group lessons' : 'individual requests'}</span><button type="button" onClick={() => setViewFocus('all')}>Show all opportunities</button></div>}
+          {viewFocus !== 'individual' && <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly={false} refreshKey={groupsRefreshKey} />}
+          {viewFocus !== 'groups' && <section className="table-card">
             <div className="card-heading"><div>
               <h2>Open individual requests <span className="teacher-count">{visibleRequests.length}</span></h2>
               <p className="muted">Single-lesson requests from participating schools.</p>
@@ -202,14 +205,15 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
               <button type="button" className="secondary" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next →</button>
             </nav>}
             {!visibleRequests.length && <div className="empty">There are no open individual requests matching your filters.</div>}
-          </section>
+          </section>}
         </>}
 
-        {view === 'offers' && <TeacherGroupOffers token={token} subjects={subjects} />}
+        {view === 'offers' && <TeacherGroupOffers token={token} subjects={subjects} initialFilter={viewFocus} />}
 
         {view === 'applications' && <>
-          <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly />
-          <section className="table-card"><div className="card-heading"><div><h2>Individual request applications</h2><p className="muted">Current status from the backend.</p></div></div>
+          {viewFocus !== 'all' && <div className="teacher-smart-focus"><span>Showing {viewFocus === 'groups' ? 'teaching-group applications' : 'individual-request applications'}</span><button type="button" onClick={() => setViewFocus('all')}>Show all applications</button></div>}
+          {viewFocus !== 'individual' && <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly />}
+          {viewFocus !== 'groups' && <section className="table-card"><div className="card-heading"><div><h2>Individual request applications</h2><p className="muted">Current status from the backend.</p></div></div>
             <div className="table-scroll"><table><thead><tr><th>REQUEST</th><th>APPLIED ON</th><th>STATUS</th></tr></thead>
               <tbody>{applications.map((item) => <tr key={item.id}>
                 <td>#{item.request_id}</td><td>{new Date(item.applied_at).toLocaleDateString('en-GB')}</td>
@@ -217,7 +221,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
               </tr>)}</tbody>
             </table></div>
             {!applications.length && <div className="empty">You have not applied for any individual requests yet.</div>}
-          </section>
+          </section>}
         </>}
       </main>
     </div>
