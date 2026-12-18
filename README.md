@@ -1,4 +1,123 @@
-# EduSub — Web-based Application
+# EduSub v2 — Substitute Teacher Coordination Platform
+
+> FHNW School of Business · Web-based Applications · HS26 · Group coursework prototype  
+> **Current implementation and verification snapshot: 18 December 2026**  
+> **Live demonstration:** https://web-based-production.up.railway.app/
+
+EduSub helps participating schools coordinate substitute teaching. School administrators publish vacancies and groups of lessons; qualified substitute teachers apply for suitable work, and schools make explicit offers. A platform administrator manages qualification verification. This is a **coursework demonstration**, not a production-ready service for real educational or personal data.
+
+**Source control:** Development branch [`feature/edusub-v2-security-foundation`](https://github.com/mtas245/Web-based/tree/feature/edusub-v2-security-foundation) in the [development fork](https://github.com/mtas245/Web-based). The [group repository](https://github.com/uAhmet1907/Web-based) is the intended integration destination; **do not assume this branch has already been merged there**.
+
+## Current scope and user roles
+
+| Role | Main supported workflows |
+| --- | --- |
+| **Teacher** | Five-stage guided registration, qualification evidence submission, teacher dashboard, browse individual substitute requests and teaching groups, apply to an eligible subset of lessons, view applications and offers, accept/decline school offers. |
+| **School administrator** | School-scoped dashboard, create/manage individual requests and multi-lesson teaching groups, inspect applications, offer a subset of requested lessons, track pending/accepted/declined offers, cancel a confirmed assignment with a reason and reopen its lessons where permitted. |
+| **Platform administrator** | Review teacher qualifications and evidence, grant or reject explicitly scoped subject/education-level qualifications, administer relevant school/verification records through the platform portal. |
+
+**Teaching groups:** A group contains one or more lessons. Teachers can apply for selected eligible lessons; a school can offer a subset of the applied lessons. Offer revisions and decisions remain represented as history. Backend business rules govern school isolation, overlapping lessons, stale decisions, accepted allocations and cancellation; the UI cannot override these rules.
+
+**User experience:** Distinct role-based desktop and responsive portals, dashboard metrics that link to filtered views, understandable validation and error messages, and inline confirmation for consequential cancellation actions. Desktop, 768 px tablet and 390 px mobile layouts have been visually reviewed across the relevant portals; these visual checks are **not** an accessibility audit or exhaustive end-to-end test.
+
+## Technology and architecture
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 18, Vite 5, JavaScript, CSS |
+| API | Python 3.12, FastAPI, Pydantic, OpenAPI |
+| Domain and data | SQLModel, SQLite; routers, schemas, services and models separated in `backend/` |
+| Identity and authorization | Password hashing, JWT access tokens, role- and school-scoped backend authorization |
+| Deployment | Multi-stage Docker build; FastAPI serves the compiled React app and `/api/v1/*` on the **same origin**; Railway hosts the demonstration |
+
+The runtime's OpenAPI specification is exposed at `/openapi.json` and its interactive API reference at `/docs`. Treat these as the current API contracts, rather than early milestone payload sketches below.
+
+### Data persistence and security boundaries
+
+- Production runs with `EDUSUB_ENV=production` and a stable secret supplied as `EDUSUB_JWT_SECRET_KEY` (at least 32 UTF-8 bytes). The application refuses to start in non-development mode without this secret.
+- `EDUSUB_DATA_DIR=/data` places SQLite data, private uploaded qualification documents and profile images under the persistent deployment volume. **Keep one application instance/worker with this SQLite deployment**; scaling needs a different persistence strategy.
+- Qualification documents are **not mounted as public static assets**. Authenticated API endpoints enforce document access. Profile pictures are separately served as public assets.
+- Do **not** commit or submit credentials, live databases, private documents, API tokens or `.env` files. Public demo accounts and uploads must use fictional data.
+- This coursework prototype has not undergone a full privacy, security, accessibility or penetration-test review.
+
+For Docker commands, persistent storage, account bootstrapping, backups and HTTPS guidance, see [Deployment guide](docs/DEPLOYMENT.md).
+
+## Run locally
+
+Prerequisites: Python **3.12**, Node.js/npm, and Git. Use two terminals opened in the repository root.
+
+**Terminal A — API:**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd backend
+..\.venv\Scripts\python.exe -m uvicorn main:app --reload
+```
+
+The local API is at `http://127.0.0.1:8000`; Swagger UI is `http://127.0.0.1:8000/docs`. Without the `EDUSUB_DATA_DIR` override, the local SQLite database is relative to the backend working directory. For local test administration, `backend/scripts/create_local_admin.py` can bootstrap a fictional admin account; see the deployment guide for isolated Docker/demo setup.
+
+**Terminal B — React/Vite:**
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open `http://127.0.0.1:5173`. The API's development CORS configuration allows this origin. The production Docker build instead serves both layers from the same origin; see [Deployment guide](docs/DEPLOYMENT.md).
+
+## Automated verification
+
+Run the tests from the repository root (after installing the dependencies above):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+cd frontend
+npm test -- --run
+npm run build
+```
+
+**Locally reported verification — 18 December 2026, Windows / Python 3.12:**
+
+| Check | Observed result |
+| --- | --- |
+| Backend pytest | **91 passed**, 0 failed; 584 warnings, primarily deprecations and the expected local development-only JWT-secret warning |
+| Frontend Node tests | **32 passed**, 0 failed |
+| Frontend production Vite build | **Succeeded** (57 modules transformed) |
+| Total automated tests in these two runs | **123 passed**, 0 failed |
+
+These are **local test results**, not claims of passing CI or complete browser E2E coverage. The mobile/tablet UI was inspected manually. Remaining manual coverage: a populated platform-admin qualification-review form and the in-page cancellation form on an accepted assignment. A successful build and unit/API tests do not prove those flows were exercised end-to-end.
+
+## Demonstration walkthrough
+
+1. Sign in as a fictional **platform administrator** and show qualification verification and scoped approvals (if review fixtures are available).
+2. Sign in as a **school administrator**: open the dashboard, create/view a teaching group with multiple lessons, and inspect incoming applications.
+3. Sign in as a qualified **teacher**: browse available lessons, apply for a subset and inspect application status.
+4. Return to the school account: make a subset offer; switch back to the teacher account to accept or decline it.
+5. Show the resulting lesson statuses, offer history and school-scoped visibility. If a confirmed assignment is available, demonstrate reasoned cancellation only on an intentionally disposable fictional fixture.
+6. Briefly show the responsive role portals and explain that the backend owns validation and authorization.
+
+**Do not** use or alter live demo records destructively unless they were created for that demonstration.
+
+## Project documentation
+
+- [Deployment and operations](docs/DEPLOYMENT.md)
+- [Frontend decisions and trade-offs](docs/FRONTEND-DECISIONS.md)
+- [Milestone 3 UI walkthrough/evidence](docs/MILESTONE-3.md)
+- [Milestone 1–2 implementation and test evidence](docs/MILESTONE-1-2.md)
+- [UI wireframes](docs/UI-WIREFRAMES.md)
+
+Older planning documents and the earlier README are retained as **historical course deliverables**. Their test totals, two-role design assumptions, setup instructions and statements about unimplemented functionality may be outdated; the sections above describe the current v2 implementation.
+
+---
+
+<details>
+<summary><strong>Historical README (original milestone notes, October–November 2026) — expand for project history</strong></summary>
+
+> **Archive only:** The content below is preserved for traceability. It is not the current feature list, security guidance, test status, or deployment documentation.
+
+## Original EduSub milestone README
 
 **Latest frontend iteration (team-confirmed, 18 November 2026):** The administrator dashboard adds an API-backed action center (upcoming open lessons, pending applications and teacher approvals) and client-side search/status/grade filters for saved requests. The implementation reuses existing API contracts and records the alternatives and trade-offs in [Frontend Decisions](docs/FRONTEND-DECISIONS.md). The frontend unit suite reports **9 passed**, and a team member confirmed **3 Playwright tests passed in 11.2 seconds**, including the new UI scenario. A separate manual usability review remains outstanding.
 
@@ -642,3 +761,6 @@ Use the Moodle assignment for the complete milestones, dates and assessment crit
 - Refer to Moodle for the milestone date and the full assignment requirements.
 
 Keep credentials and personal data out of the repository. The draft and its progress are useful evidence for project management; commit counts or lines of code are not measures of individual contribution.
+
+
+</details>
