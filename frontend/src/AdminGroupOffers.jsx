@@ -11,8 +11,9 @@ function OfferLesson({ unit }) {
 }
 
 /** School admins can offer any nonempty subset of an existing application. */
-export default function AdminGroupOffers({ token, groups, applications }) {
+export default function AdminGroupOffers({ token, groups, applications, initialFilter = 'all' }) {
   const [offers, setOffers] = useState([])
+  const [statusFilter, setStatusFilter] = useState(initialFilter)
   const [selections, setSelections] = useState({})
   const [notes, setNotes] = useState({})
   const [busyId, setBusyId] = useState(null)
@@ -101,6 +102,11 @@ export default function AdminGroupOffers({ token, groups, applications }) {
     finally { setBusyId(null) }
   }
 
+  const filteredApplications = applications.filter((application) => {
+    if (statusFilter === 'all') return true
+    const offer = offers.find((item) => item.application_id === application.id)
+    return offer?.status === statusFilter
+  })
   const label = { offered: 'Offered', accepted: 'Accepted', declined: 'Declined', cancelled: 'Withdrawn', assignment_cancelled: 'Assignment cancelled' }
   return <div className="teaching-offer-admin">
     <div className="teaching-unit-heading">
@@ -113,8 +119,20 @@ export default function AdminGroupOffers({ token, groups, applications }) {
     </div>
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
-    {!applications.length && <p className="muted">No teaching-group applications yet.</p>}
-    {applications.map((application) => {
+    <div className="school-smart-filter">
+      <label htmlFor="school-offer-filter">Show</label>
+      <select id="school-offer-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+        <option value="all">All offers and applications</option>
+        <option value="offered">Awaiting teacher reply</option>
+        <option value="accepted">Confirmed offers</option>
+        <option value="assignment_cancelled">Cancelled assignments</option>
+        <option value="declined">Declined offers</option>
+        <option value="cancelled">Withdrawn offers</option>
+      </select>
+      {statusFilter !== 'all' && <button type="button" className="school-filter-clear" onClick={() => setStatusFilter('all')}>Clear filter</button>}
+    </div>
+    {!filteredApplications.length && <p className="school-filter-empty">{statusFilter === 'all' ? 'No teaching-group applications yet.' : 'No offers match this filter.'}</p>}
+    {filteredApplications.map((application) => {
       const existing = offers.find((offer) => offer.application_id === application.id)
       const group = groups.find((item) => item.id === application.group_id)
       return <article className="teaching-offer-card" key={application.id}>
