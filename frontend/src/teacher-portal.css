@@ -143,3 +143,14 @@
 .teacher-portal-main .teacher-offer-cancellation strong{font-size:.84rem;color:#47546b}
 .teacher-portal-main .teacher-offer-cancellation p{font-size:.82rem;line-height:1.6;color:#59677f;margin:7px 0 0;overflow-wrap:anywhere}
 @media(max-width:650px){.teacher-portal-main .teacher-group-offers .teaching-offer-card{padding:15px}.teacher-portal-main .teacher-offer-record-meta{gap:7px 10px}}
+
+/* Responsive teacher navigation and content spacing at phone widths. */
+@media(max-width:600px){
+  .teacher-portal-shell{padding-top:12px}
+  .teacher-portal-nav{gap:4px 8px;padding:12px;margin-bottom:12px}
+  .teacher-nav-eyebrow{padding:3px 9px 5px}
+  .teacher-nav-link{padding:10px 9px;min-height:43px}
+  .teacher-portal-main{padding-top:0}
+  .teacher-page-heading{margin-top:0;margin-bottom:19px}
+  .teacher-portal-main .card-heading{gap:12px}
+}
