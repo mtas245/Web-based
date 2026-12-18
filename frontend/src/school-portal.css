@@ -115,3 +115,27 @@
 .school-admin-content .admin-group-coverage span.has-filled{background:#eaf7f1;color:#216a4d}
 .school-admin-content .admin-application-offer-status{display:inline;font-size:.8rem;color:#59677f;font-weight:650}
 @media(min-width:951px){.school-admin-content .teaching-group-toolbar{flex-wrap:nowrap}.school-admin-content .teaching-group-toolbar button{white-space:nowrap}}
+
+/* School offers: clear hierarchy and readable history without changing business actions. */
+.school-admin-content .teaching-offer-admin .teaching-unit-heading{margin-bottom:18px}
+.school-admin-content .teaching-offer-admin .teaching-unit-heading button.secondary{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;min-height:40px;background:#fff;border:1px solid #dfe1ee;color:#5146a5;border-radius:9px;font-size:.82rem;font-weight:750}
+.school-admin-content .teaching-offer-admin .teaching-unit-heading button.secondary:hover{background:#f8f7ff;border-color:#b7adee}
+.school-admin-content .teaching-offer-admin .teaching-unit-heading button.secondary:focus-visible{outline:2px solid #675bd5;outline-offset:3px}
+.school-admin-content .teaching-offer-admin .teaching-offer-card{background:#fff;border:1px solid #e4e8f2;border-radius:13px;padding:23px;margin-bottom:16px}
+.school-admin-content .admin-offer-heading{display:grid;gap:6px;min-width:0}
+.school-admin-content .admin-offer-eyebrow{color:#586783;letter-spacing:.06em;font-size:.7rem;font-weight:800}
+.school-admin-content .admin-offer-heading h4{margin:0;font-size:1rem;line-height:1.45;color:#253450}
+.school-admin-content .admin-offer-heading p{margin:0;color:#68758b;font-size:.8rem}
+.school-admin-content .admin-offer-metadata{display:flex;flex-wrap:wrap;gap:8px 12px;color:#617089;font-size:.78rem;font-weight:700}
+.school-admin-content .admin-offer-metadata span+span{padding-left:12px;border-left:1px solid #dfe4ed}
+.school-admin-content .admin-offer-lessons{display:grid;gap:8px;width:100%;margin:3px 0}
+.school-admin-content .admin-offer-lesson{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 15px;border:1px solid #e6e9f1;border-radius:10px;background:#fff}
+.school-admin-content .admin-offer-lesson strong{font-size:.84rem;color:#2b3955}
+.school-admin-content .admin-offer-lesson span{font-size:.8rem;color:#63718a}
+.school-admin-content .admin-offer-cancellation{width:100%;padding:13px 15px;border-radius:10px;background:#f5f6f9;border:1px solid #e4e7ed}
+.school-admin-content .admin-offer-cancellation strong{font-size:.82rem;color:#48536a}
+.school-admin-content .admin-offer-cancellation p{font-size:.81rem;line-height:1.55;margin:6px 0 0;color:#59667e;overflow-wrap:anywhere}
+.school-admin-content .teaching-offer-admin .status.closed{background:#eff1f5;color:#59667f}
+.school-admin-content .teaching-offer-admin .admin-offer-danger{background:#fff8f9;border:1px solid #e6cdd2;color:#963d51;font-size:.82rem;padding:10px 14px;border-radius:9px}
+.school-admin-content .teaching-offer-admin .admin-offer-danger:hover{background:#fceef1;border-color:#d6adb7}
+@media(max-width:620px){.school-admin-content .teaching-offer-admin .teaching-offer-card{padding:15px}.school-admin-content .admin-offer-lesson{align-items:flex-start;flex-direction:column}}
