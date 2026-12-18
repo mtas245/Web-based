@@ -133,7 +133,7 @@ export default function TeacherTeachingGroups({ token, subjects, applicationsOnl
                 const previouslySelected = application?.unit_ids.includes(unit.id)
                 const historic = previouslySelected && offer?.status === 'assignment_cancelled'
                 return <label key={unit.id} className={'teaching-app-unit ' + (!eligible ? 'ineligible' : '')}>
-                  {application ? <span className="lesson-applied-indicator" aria-hidden="true">{previouslySelected ? '✓' : '·'}</span> :
+                  {application ? <span className={'lesson-applied-indicator' + (previouslySelected ? '' : ' empty')} aria-hidden="true">{previouslySelected ? '✓' : ''}</span> :
                     <input type="checkbox" checked={selected.includes(unit.id)}
                       disabled={busy || !eligible}
                       onChange={() => toggle(group.id, unit.id)} />}
