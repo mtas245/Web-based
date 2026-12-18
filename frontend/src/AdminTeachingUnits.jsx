@@ -5,7 +5,19 @@ import { blankTeachingUnit, validateTeachingUnitGroup, localISODate, summarizeUn
 import './teaching-units.css'
 
 function lessonSummary(unit, nameOf) {
-  return `${unit.date} · ${unit.start_time.slice(0, 5)}–${unit.end_time.slice(0, 5)} · ${unit.grade_level} · ${nameOf(unit.subject_id)}`
+  const date = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+    .format(new Date(`${unit.date}T12:00:00`))
+  return `${nameOf(unit.subject_id)} · ${date} · ${unit.start_time.slice(0, 5)}–${unit.end_time.slice(0, 5)} · Class ${unit.grade_level}`
+}
+
+function AdminLessonDetails({ unit, subjectName }) {
+  const formattedDate = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  }).format(new Date(`${unit.date}T12:00:00`))
+  return <span className="admin-lesson-details">
+    <strong>{subjectName(unit.subject_id)}</strong>
+    <span className="admin-lesson-meta"><span>{formattedDate}</span><span>{unit.start_time.slice(0, 5)}–{unit.end_time.slice(0, 5)}</span><span>Class {unit.grade_level}</span></span>
+  </span>
 }
 
 export default function AdminTeachingUnits({ token, grades, subjects, mode = 'groups' }) {
@@ -134,7 +146,7 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
   return <section id="teaching-units" className="table-card teaching-groups" aria-label="Teaching Groups">
     <div className="card-heading">
       <div><h2>Teaching Groups <span className="teacher-count">{groups.length}</span></h2>
-        <p className="muted">Publish several lessons together. Individual requests are managed separately.</p>
+        <p className="muted">Organise multiple lessons in one group and track coverage in one place.</p>
       </div>
       <div className="teaching-group-toolbar">
         <button type="button" className="secondary" disabled={busy || loading}
@@ -142,7 +154,7 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
             setBusy(true)
             setError('')
             try { await reload() } catch (err) { setError(err.message) } finally { setBusy(false) }
-          }}>↻ Refresh groups</button>
+          }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh groups</button>
         <button type="button" className="primary" disabled={busy}
           onClick={() => { setShowCreate((value) => !value); setError(''); setNotice('') }}>
           {showCreate ? 'Close form' : '＋ New teaching group'}
@@ -201,32 +213,52 @@ export default function AdminTeachingUnits({ token, grades, subjects, mode = 'gr
       </div>
     </form>}
     {loading ? <p className="muted" role="status">Loading teaching groups …</p>
-      : groups.length ? <div className="teaching-group-list">{groups.map((group) => <article className="teaching-group-item admin-compact-group" key={group.id}>
-        <div className="teaching-group-item-header">
-          <div><h3>{group.title}</h3><p className="muted">{group.units.length} lesson(s) · {group.school_name || 'School'}</p>
-            <p className="teaching-group-progress">{summarizeUnitStatuses(group.units).filled} of {group.units.length} lessons filled · {summarizeUnitStatuses(group.units).open} open</p>
-            {group.note && <p className="muted">{group.note}</p>}
+      : groups.length ? <div className="teaching-group-list">{groups.map((group) => {
+        const totals = summarizeUnitStatuses(group.units)
+        const applicationsForGroup = groupApplications.filter((app) => app.group_id === group.id)
+        return <article className="teaching-group-item admin-compact-group" key={group.id}>
+          <div className="teaching-group-item-header">
+            <div className="admin-group-overview">
+              <h3>{group.title}</h3>
+              <div className="admin-group-meta">
+                <span>{group.school_name || 'School'}</span>
+                <span>{group.units.length} {group.units.length === 1 ? 'lesson' : 'lessons'}</span>
+              </div>
+              <div className="admin-group-coverage" aria-label={`${totals.filled} filled lessons and ${totals.open} open lessons`}>
+                <span>{totals.filled} filled</span>
+                <span>{totals.open} open</span>
+              </div>
+              {group.note && <p className="admin-group-description">{group.note}</p>}
+            </div>
+            <div className="teaching-group-item-actions">
+              <span className={'status ' + (group.status === 'open' ? 'open' : 'closed')}>{group.status === 'open' ? 'Open' : 'Closed'}</span>
+              {group.status === 'open' && <button type="button" className="secondary admin-group-close" disabled={busy}
+                onClick={() => closeGroup(group.id)}>Close group</button>}
+            </div>
           </div>
-          <div className="teaching-group-item-actions"><span className={'status ' + (group.status === 'open' ? 'open' : 'closed')}>
-            {group.status === 'open' ? 'Open' : 'Closed'}</span>
-            {group.status === 'open' && <button className="secondary" disabled={busy}
-              onClick={() => closeGroup(group.id)}>Close group</button>}
-          </div>
-        </div>
-        <details className="admin-group-details"><summary>View lessons and applications</summary>
-        <ol className="teaching-unit-list teaching-status-list">{group.units.map((unit) => <li key={unit.id}><span>{lessonSummary(unit, subjectName)}</span><span className={`status ${unit.status}`}>{teachingUnitStatusLabel(unit.status)}</span></li>)}</ol>
-        <div className="teaching-group-applications"><h4>Group applications · {groupApplications.filter((app) => app.group_id === group.id).length}</h4>
-          {groupApplications.filter((app) => app.group_id === group.id).map((app) => <div key={app.id} className="teaching-group-app-entry">
-            <strong>{app.teacher_name || 'Teacher #' + app.teacher_id}</strong> · {app.unit_ids.length} lesson(s) · {app.status === 'pending' ? 'Pending' : app.status}
-            <ul>{app.unit_ids.map((unitId) => {
-              const unit = group.units.find((item) => item.id === unitId)
-              return <li key={unitId}>{unit ? lessonSummary(unit, subjectName) : 'Lesson #' + unitId}</li>
-            })}</ul>
-          </div>)}
-          {!groupApplications.some((app) => app.group_id === group.id) && <p className="muted">No group applications yet.</p>}
-        </div>
-        </details>
-      </article>)}</div>
+          <details className="admin-group-details">
+            <summary>View lessons and applications <span className="admin-details-count">{group.units.length} lessons · {applicationsForGroup.length} applications</span></summary>
+            <div className="admin-group-lessons">
+              {group.units.map((unit) => <div className="admin-lesson-row" key={unit.id}>
+                <AdminLessonDetails unit={unit} subjectName={subjectName}/>
+                <span className={`status ${unit.status}`}>{teachingUnitStatusLabel(unit.status)}</span>
+              </div>)}
+            </div>
+            <div className="teaching-group-applications">
+              <h4>Group applications · {applicationsForGroup.length}</h4>
+              {applicationsForGroup.map((app) => <div key={app.id} className="teaching-group-app-entry">
+                <strong>{app.teacher_name || 'Teacher #' + app.teacher_id}</strong>
+                <span className="admin-application-meta"> · {app.unit_ids.length} {app.unit_ids.length === 1 ? 'lesson' : 'lessons'} · {app.status === 'pending' ? 'Pending' : app.status}</span>
+                <ul>{app.unit_ids.map((unitId) => {
+                  const unit = group.units.find((item) => item.id === unitId)
+                  return <li key={unitId}>{unit ? lessonSummary(unit, subjectName) : 'Lesson #' + unitId}</li>
+                })}</ul>
+              </div>)}
+              {!applicationsForGroup.length && <p className="muted">No group applications yet.</p>}
+            </div>
+          </details>
+        </article>
+      })}</div>
         : <div className="empty">No teaching groups created yet.</div>}
   </section>
 }
