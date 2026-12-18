@@ -11,7 +11,7 @@ function formatDate(value) {
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },
-  { id: 'opportunities', label: 'Teaching opportunities' },
+  { id: 'opportunities', label: 'Opportunities' },
   { id: 'offers', label: 'My offers' },
   { id: 'applications', label: 'My applications' },
 ]
@@ -26,6 +26,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
   const [page, setPage] = useState(1)
   const [busyId, setBusyId] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
+  const [groupsRefreshKey, setGroupsRefreshKey] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [groupMetrics, setGroupMetrics] = useState(null)
@@ -83,6 +84,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
     setError('')
     try {
       await reloadRequests()
+      setGroupsRefreshKey((key) => key + 1)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -147,7 +149,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
           </div>
           {(view === 'opportunities' || view === 'applications') &&
             <button type="button" className="secondary" disabled={refreshing || busyId !== null} onClick={refresh}>
-              <span className="refresh-symbol" aria-hidden="true">↻</span> {refreshing ? 'Refreshing …' : 'Refresh requests'}
+              <span className="refresh-symbol" aria-hidden="true">↻</span> {refreshing ? 'Refreshing …' : 'Refresh all'}
             </button>}
         </div>
 
@@ -173,7 +175,7 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
         </>}
 
         {view === 'opportunities' && <>
-          <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly={false} />
+          <TeacherTeachingGroups token={token} subjects={subjects} applicationsOnly={false} refreshKey={groupsRefreshKey} />
           <section className="table-card">
             <div className="card-heading"><div>
               <h2>Open individual requests <span className="teacher-count">{visibleRequests.length}</span></h2>
