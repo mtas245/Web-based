@@ -52,6 +52,7 @@ function App() {
   const [pendingTeachersCount, setPendingTeachersCount] = useState(null)
   const [requestFilters, setRequestFilters] = useState(initialFilters)
   const [schoolView, setSchoolView] = useState('overview')
+  const [schoolFocus, setSchoolFocus] = useState('all')
   const [schoolMetrics, setSchoolMetrics] = useState(null)
   const [schoolMetricsError, setSchoolMetricsError] = useState('')
 
@@ -274,7 +275,7 @@ function App() {
     { id: 'offers', title: 'Offers', icon: '✉' },
     { id: 'requests', title: 'Substitute Requests', icon: '▣' },
   ]
-  const navTo = (view) => { setSchoolView(view); setError(''); setSuccess(''); window.scrollTo?.({ top: 0, behavior: 'auto' }) }
+  const navTo = (view, focus = 'all') => { setSchoolFocus(focus); setSchoolView(view); setError(''); setSuccess(''); window.scrollTo?.({ top: 0, behavior: 'auto' }) }
   const firstName = user.full_name?.trim().split(/\s+/)[0] || 'Admin'
   const schoolTitle = user.school_name || 'Your school'
   const schoolTitleForView = schoolView === 'overview'
@@ -330,11 +331,11 @@ function App() {
         {schoolView === 'overview' && <>
           <section className="stats" aria-label="Teaching group overview">
             <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups')} aria-label="View teaching groups"><span>Teaching groups</span><strong>{schoolMetrics?.groups ?? '—'}</strong><small>Groups created by your school</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups')} aria-label="View open lessons"><span>Open lessons</span><strong>{schoolMetrics?.openLessons ?? '—'}</strong><small>Lessons awaiting coverage</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups')} aria-label="View filled lessons"><span>Filled lessons</span><strong>{schoolMetrics?.filledLessons ?? '—'}</strong><small>Currently confirmed placements</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('applications')} aria-label="View group applications"><span>Group applications</span><strong>{schoolMetrics?.pendingGroupApplications ?? '—'}</strong><small>Pending group applications</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('offers')} aria-label="View offers awaiting reply"><span>Offers awaiting reply</span><strong>{schoolMetrics?.pendingOffers ?? '—'}</strong><small>Sent to teachers</small></button>
-            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('offers')} aria-label="View confirmed offers"><span>Confirmed offers</span><strong>{schoolMetrics?.confirmedOffers ?? '—'}</strong><small>Active accepted offers</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups', 'open')} aria-label="View open lessons"><span>Open lessons</span><strong>{schoolMetrics?.openLessons ?? '—'}</strong><small>Lessons awaiting coverage</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('groups', 'filled')} aria-label="View filled lessons"><span>Filled lessons</span><strong>{schoolMetrics?.filledLessons ?? '—'}</strong><small>Currently confirmed placements</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('applications', 'pending')} aria-label="View group applications"><span>Group applications</span><strong>{schoolMetrics?.pendingGroupApplications ?? '—'}</strong><small>Pending group applications</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('offers', 'offered')} aria-label="View offers awaiting reply"><span>Offers awaiting reply</span><strong>{schoolMetrics?.pendingOffers ?? '—'}</strong><small>Sent to teachers</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navTo('offers', 'accepted')} aria-label="View confirmed offers"><span>Confirmed offers</span><strong>{schoolMetrics?.confirmedOffers ?? '—'}</strong><small>Active accepted offers</small></button>
           </section>
           {schoolMetricsError && <p className="alert error" role="alert">Teaching-group statistics could not be loaded: {schoolMetricsError}</p>}
           <p className="muted">Individual substitute requests: {requests.length} total · {openCount} open · {filledCount} filled. These are tracked separately from teaching groups.</p>
@@ -349,12 +350,12 @@ function App() {
             </div>
           </section>
         </>}
-        {schoolView === 'groups' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="groups" />}
+        {schoolView === 'groups' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="groups" initialFilter={schoolFocus} />}
         {schoolView === 'applications' && <>
-          <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="applications" />
+          <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="applications" initialFilter={schoolFocus} />
           <AdminApplications token={token} requests={requests} onRequestsChanged={refreshRequests} onPendingCountChange={setPendingApplicationsCount} />
         </>}
-        {schoolView === 'offers' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="offers" />}
+        {schoolView === 'offers' && <AdminTeachingUnits token={token} grades={grades} subjects={subjects} mode="offers" initialFilter={schoolFocus} />}
         {schoolView === 'requests' && <>
       {showForm && <section className="form-card"><div className="card-heading"><div><h2>New substitute request</h2><p className="muted">Create a single-lesson request for your school.</p></div><button className="icon-button" aria-label="Close form" onClick={() => setShowForm(false)}>✕</button></div><form onSubmit={handleCreate} className="request-form"><label>Date<input type="date" min={today} value={form.date} onChange={(event) => setForm({ ...form, date: event.target.value })} required /></label><label>Class<select value={form.grade_level} onChange={(event) => setForm({ ...form, grade_level: event.target.value })} required><option value="">Please select</option>{grades.map((grade) => <option key={grade} value={grade}>{grade}</option>)}</select></label><label>Subject<select value={form.subject_id} onChange={(event) => setForm({ ...form, subject_id: event.target.value })} required><option value="">Please select</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.name}</option>)}</select></label><div className="time-row"><label>From<input type="time" value={form.start} onChange={(event) => { setForm({ ...form, start: event.target.value }); setFormError('') }} /></label><label>To<input type="time" value={form.end} onChange={(event) => { setForm({ ...form, end: event.target.value }); setFormError('') }} /></label></div><label className="wide">Note (optional)<textarea rows="3" maxLength="1000" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="Important information about the lesson …" /></label>{formError && <p className="alert error form-error" role="alert">{formError}</p>}<div className="form-actions"><button type="button" className="secondary" onClick={() => setShowForm(false)}>Cancel</button><button className="primary" disabled={busy || !subjects.length}>{busy ? 'Saving …' : 'Create request →'}</button></div></form>{!subjects.length && <p className="hint">No subjects are available. An administrator must first seed the catalogue using <code>POST /api/v1/subjects/seed</code>.</p>}</section>}
       <section id="requests-list" className="table-card responsive-request-card"><div className="card-heading"><div><h2>Substitute requests</h2><p className="muted">View, filter and manage individual substitute requests.</p></div><button className="secondary" onClick={async () => { setError(''); try { await refreshRequests() } catch (err) { setError(err.message) } }}>↻ Refresh</button></div><RequestFilters value={requestFilters} onChange={setRequestFilters} grades={grades} count={visibleRequests.length} total={requests.length} /><div className="table-scroll" tabIndex={0} role="region" aria-label="Substitute requests table"><table><thead><tr><th>DATE</th><th>CLASS</th><th>SUBJECT</th><th>TIME</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>{visibleRequests.map((request) => <RequestRow key={request.id} request={request} token={token} grades={grades} subjects={subjects} subjectName={subjectName} onChanged={refreshRequests} />)}</tbody></table></div>{!requests.length ? <div className="empty">No substitute requests yet. Create your first request.</div> : !visibleRequests.length && <div className="empty">No requests match your filters.</div>}</section>
