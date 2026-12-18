@@ -1,34 +1,33 @@
-# EduSub v2 — Lektionenstatus und Zurückziehen offener Angebote
+# EduSub v2 — Lesson Status and Withdrawal of Outstanding Offers
 
-## Verbesserte Schulansicht
+## School administration view
 
-Die Unterrichtsgruppen zeigen jetzt pro Lektion den Status **Offen**, **Besetzt** oder **Geschlossen** und eine Zusammenfassung wie **1 von 3 Lektionen besetzt · 2 offen**. Mit **Gruppen aktualisieren** lädt die Schuladministration Gruppen, Lektionen und Teilbewerbungen neu, etwa nachdem eine Lehrperson ein Angebot angenommen hat.
+Each lesson in a teaching group displays **Open**, **Filled** or **Closed**. The group includes a coverage summary, such as **1 of 3 lessons filled · 2 open**. Refreshing groups reloads lessons and partial applications, including updates after a teacher accepts an offer.
 
-Im Angebotsbereich werden auch die konkret angebotenen Lektionen angezeigt. **Offenes Angebot zurückziehen** erscheint nur bei Angeboten mit Status `offered`.
+The offer view identifies the exact lessons offered. The action to **withdraw an outstanding offer** is available only when the offer is `offered`.
 
-## Zustandswechsel und Sicherheit
+## State transition and authorization
 
 `POST /api/v1/assignment-groups/offers/{offer_id}/cancel`
 
-- Nur Administratoren der Schule, zu der die Unterrichtsgruppe gehört, dürfen das Angebot zurückziehen.
-- Nur `offered -> cancelled` ist gestattet. `accepted`, `declined` und `cancelled` sind kein gültiger Ausgangszustand.
-- Die Änderung wird unter SQLite-Schreibsperre und mit einem erneuten Statuscheck durchgeführt; parallele Annahmen dürfen keine bereits bestätigte Besetzung annullieren.
-- Keine bestätigten `TeachingUnitPlacement`-Einträge werden gelöscht oder verändert.
-- Der Angebotsstatus ist in der Lehrpersonenansicht nach Aktualisierung als `Nicht mehr verfügbar` sichtbar.
-- Nach einer Rücknahme kann die Schule mit der neuen Angebotsversionierung ein erneutes Angebot für die ursprüngliche Teilbewerbung machen; frühere Versionen bleiben in der Historie erhalten.
+- Only an administrator from the teaching group's own school can withdraw its offer.
+- The only permitted transition is `offered -> cancelled`. Already `accepted`, `declined` or `cancelled` offers cannot be withdrawn using this route.
+- The implementation uses a SQLite write lock and rechecks the current state. A concurrent acceptance must not be undone after confirmation.
+- Existing confirmed `TeachingUnitPlacement` records are not deleted or modified.
+- The teacher sees the withdrawn offer as unavailable after refreshing the portal.
+- After withdrawal, the school can issue another version for the same original partial application, where permitted; previous offer versions remain in history.
 
-Die Status-/Rücknahmefunktion selbst erforderte keine neue Migration. Die später ergänzte Angebotsversionierung benötigt die additive Migration `2026_11_group_offer_history_v1`; siehe `docs/OFFER-REVISIONS-AND-HISTORY.md`.
+This withdrawal/status feature did not itself require a new database migration. Subsequent offer versioning uses the additive migration `2026_11_group_offer_history_v1`; see [Offer Revisions and History](OFFER-REVISIONS-AND-HISTORY.md).
 
-## Lokale Tests
+## Verification
+
+From the repository root:
 
 ```powershell
-cd C:\Users\Kirta\Web-based
-git pull --ff-only origin feature/edusub-v2-security-foundation
-cd backend
-.\.venv\Scripts\python.exe -m pytest -q
-cd ..\frontend
-npm test
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+cd frontend
+npm test -- --run
 npm run build
 ```
 
-Testfall im Browser: In einer Gruppe mit bereits besetzter Lektion `Gruppen aktualisieren` ausführen. Die besetzte Lektion muss entsprechend markiert sein. Für eine weitere neue, noch nicht angenommene Teilbewerbung ein Angebot erstellen, dann als Schuladministrator zurückziehen. Die Lehrperson darf das zurückgezogene Angebot nicht mehr annehmen. Ein bereits angenommenes Angebot darf nicht zurückgezogen werden.
+Manual browser scenario: refresh a group with an already filled lesson and verify the filled status. Create a separate outstanding offer based on a suitable partial application, withdraw it as the school administrator, and confirm the teacher can no longer accept it. An already accepted offer must not be withdrawable through this endpoint; the separate confirmed-assignment cancellation workflow applies instead.
