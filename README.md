@@ -106,6 +106,8 @@ These are **local test results**, not claims of passing CI or complete browser E
 - [Milestone 3: frontend/API integration and browser checks](docs/MILESTONE-3.md)
 - [Historical milestone README](docs/HISTORICAL-README.md) — preserved October–November design drafts, original planning and test history.
 - [UI wireframes](docs/UI-WIREFRAMES.md)
+- [Current system architecture diagram](docs/SYSTEM-ARCHITECTURE.md)
+- [Current relational data model / ER diagrams](docs/DATA-MODEL.md)
 - [Frontend design decisions](docs/FRONTEND-DECISIONS.md)
 - [Cross-school architecture](docs/MULTI-SCHOOL-ARCHITECTURE.md)
 - [Teaching groups](docs/TEACHING-UNIT-GROUPS.md)
