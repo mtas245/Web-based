@@ -1,4 +1,4 @@
-# EduSub v2 — Teilangebote, Annahme und verbindliche Besetzung (Phase 3)
+# EduSub v2 — Partial Offers, Acceptance and Confirmed Assignments (Phase 3)
 
 This increment implements an explicit lesson-level offer workflow. No legacy
 `SubstituteRequest` or `Application` is migrated or rewritten.
@@ -42,7 +42,7 @@ intact.
 ## REST endpoints
 
 - `POST /api/v1/assignment-groups/applications/{application_id}/offer`
-  school admin only. Body `{"unit_ids":[1,2],"note":"Bitte bestätigen"}`.
+  school admin only. Body `{"unit_ids":[1,2],"note":"Please confirm"}`.
 - `GET /api/v1/assignment-groups/offers/school` admin: own school's offers.
 - `GET /api/v1/assignment-groups/offers/my` teacher: own offers with
   complete lesson details even after filled/closed.
@@ -93,8 +93,8 @@ npm run build
 ```
 
 Browser workflow: the school administrator selects a subset from an existing
-pending group application, submits an offer; the teacher refreshes **Meine
-Unterrichtsangebote**, accepts; the school refreshes and sees `Angenommen`,
+pending group application, submits an offer; the teacher refreshes **My
+teaching offers**, accepts; the school refreshes and sees `Accepted`,
 and the group marks only those selected units `filled`. Try a second offer
 for the same unit using another teacher to confirm that it is cancelled, and
 test declining a separate offer does not fill lessons.
