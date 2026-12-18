@@ -156,12 +156,12 @@ export default function TeacherDashboard({ token, user, subjects, initialRequest
 
         {view === 'overview' && <>
           <div className="teacher-overview-stats" aria-label="Teaching activity overview">
-            <div className="stat"><span>Open group lessons</span><strong>{groupMetrics?.openLessons ?? '—'}</strong><small>Available in teaching groups</small></div>
-            <div className="stat"><span>My group applications</span><strong>{groupMetrics?.groupApplications ?? '—'}</strong><small>Teaching-group submissions</small></div>
-            <div className="stat"><span>Offers awaiting my reply</span><strong>{groupMetrics?.pendingOffers ?? '—'}</strong><small>Offers to accept or decline</small></div>
-            <div className="stat"><span>My confirmed lessons</span><strong>{groupMetrics?.confirmedLessons ?? '—'}</strong><small>Active confirmed group lessons</small></div>
-            <div className="stat"><span>Open individual requests</span><strong>{requests.length}</strong><small>Single-lesson opportunities</small></div>
-            <div className="stat"><span>My individual applications</span><strong>{applications.length}</strong><small>{applications.filter((item) => item.status === 'pending').length} pending</small></div>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('opportunities')} aria-label="View open group lessons"><span>Open group lessons</span><strong>{groupMetrics?.openLessons ?? '—'}</strong><small>Available in teaching groups</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('applications')} aria-label="View my group applications"><span>My group applications</span><strong>{groupMetrics?.groupApplications ?? '—'}</strong><small>Teaching-group submissions</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('offers')} aria-label="View offers awaiting my reply"><span>Offers awaiting my reply</span><strong>{groupMetrics?.pendingOffers ?? '—'}</strong><small>Offers to accept or decline</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('offers')} aria-label="View my confirmed lessons"><span>My confirmed lessons</span><strong>{groupMetrics?.confirmedLessons ?? '—'}</strong><small>Active confirmed group lessons</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('opportunities')} aria-label="View open individual requests"><span>Open individual requests</span><strong>{requests.length}</strong><small>Single-lesson opportunities</small></button>
+            <button type="button" className="stat dashboard-stat-link" onClick={() => navigate('applications')} aria-label="View my individual applications"><span>My individual applications</span><strong>{applications.length}</strong><small>{applications.filter((item) => item.status === 'pending').length} pending</small></button>
           </div>
           {groupMetricsError && <p className="alert error" role="alert">Teaching-group statistics could not be loaded: {groupMetricsError}</p>}
           <div className="teacher-overview-links">
