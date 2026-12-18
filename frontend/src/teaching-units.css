@@ -1,0 +1,124 @@
+/* Responsive multi-lesson editing and overview. */
+.teaching-groups { margin: 26px 0; }
+.teaching-group-form { margin: 20px 0 28px; padding: 18px; background: #f9f9fe; border: 1px solid #e5e6f2; border-radius: 14px; }
+.teaching-group-basics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.teaching-group-form label { display: flex; flex-direction: column; gap: 7px; font-size: .82rem; font-weight: 700; color: #35425c; min-width: 0; }
+.teaching-group-form input, .teaching-group-form select, .teaching-group-form textarea { min-width: 0; width: 100%; background: #fff; color: #26334e; padding: 10px 12px; border: 1px solid #dfe3ef; border-radius: 9px; font-weight: 400; }
+.teaching-unit-heading { margin: 24px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.teaching-unit-heading h3 { margin: 0; font-size: 1rem; }
+.teaching-unit-editor { border: 1px solid #e4e6ef; background: white; padding: 14px; border-radius: 11px; margin-bottom: 12px; }
+.teaching-unit-editor-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; gap: 10px; }
+.teaching-unit-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.teaching-unit-fields .teaching-unit-note { grid-column: 1 / -1; }
+.teaching-group-item { padding: 19px 0; border-top: 1px solid #eceef4; }
+.teaching-group-item-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.teaching-group-item-header h3 { margin: 0 0 7px; font-size: 1rem; }
+.teaching-group-item-header p { margin: 4px 0; font-size: .8rem; }
+.teaching-group-item-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.teaching-unit-list { margin: 12px 0 0; padding-left: 25px; display: grid; gap: 7px; font-size: .83rem; color: #4d5974; }
+.teaching-unit-list li { padding-left: 4px; }
+.teacher-group-preview { margin-bottom: 25px; }
+.teacher-group-preview .teaching-group-item { padding: 16px 0; }
+@media (max-width: 1100px) {
+  .teaching-unit-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .teaching-group-basics, .teaching-unit-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teaching-group-item-header { flex-direction: column; }
+  .teaching-group-form { padding: 12px; }
+}
+@media (max-width: 460px) {
+  .teaching-group-basics, .teaching-unit-fields { grid-template-columns: 1fr; }
+  .teaching-unit-fields .teaching-unit-note { grid-column: auto; }
+  .teaching-group-form .form-actions { flex-direction: column; }
+  .teaching-group-form .form-actions button { width: 100%; }
+}
+
+/* Clearly selectable, verified teaching units and per-school application summaries. */
+.teaching-app-unit-list { display: grid; gap: 8px; margin: 15px 0; }
+.teaching-app-unit { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #e1e4ef; border-radius: 11px; background: #fff; cursor: pointer; font-size: .86rem; color: #29354f; }
+.teaching-app-unit:has(input:checked) { border-color: #8375d6; background: #f7f5ff; }
+.teaching-app-unit.ineligible { background: #f7f8fa; color: #7b8496; cursor: not-allowed; }
+.teaching-app-unit input { width: 17px; height: 17px; accent-color: #6758c8; }
+.teaching-app-unit small { font-size: .72rem; color: #6e7590; white-space: nowrap; }
+.teaching-app-actions { display: flex; align-items: center; justify-content: space-between; gap: 13px; flex-wrap: wrap; }
+.teaching-my-applications { border-top: 1px solid #e4e6ef; padding-top: 16px; }
+.teaching-my-applications h3 { margin: 0 0 10px; }
+.teaching-my-applications li { margin-bottom: 6px; }
+.teaching-group-applications { margin: 16px 0 0; padding: 14px; border: 1px solid #e7e9f2; background: #fafbff; border-radius: 11px; }
+.teaching-group-applications h4 { margin: 0 0 10px; font-size: .85rem; }
+.teaching-group-app-entry { border-top: 1px solid #e4e6ef; padding: 11px 0; font-size: .84rem; }
+.teaching-group-app-entry ul { padding-left: 24px; color: #606a80; }
+@media (max-width: 620px) { .teaching-app-unit { grid-template-columns: auto minmax(0,1fr); } .teaching-app-unit small { grid-column: 2; white-space: normal; } .teaching-app-actions button { width: 100%; } }
+
+/* Explicit offer state machine, responsive teacher and school controls. */
+.teacher-group-offers { margin-bottom: 25px; }
+.teaching-offer-card { border-top: 1px solid #e5e8f0; padding: 18px 0; }
+.teaching-offer-card h3, .teaching-offer-card h4 { margin: 0 0 9px; color: #26314d; }
+.teaching-offer-card > p { font-size: .83rem; line-height: 1.55; }
+.teaching-offer-card ul { margin: 12px 0; padding-left: 25px; color: #52607a; font-size: .84rem; display: grid; gap: 6px; }
+.teaching-offer-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.teaching-offer-admin { margin-top: 24px; }
+.teaching-offer-admin .teaching-offer-card { padding: 19px; border: 1px solid #e4e6f0; background: #fafbff; border-radius: 12px; margin-bottom: 12px; }
+.teaching-offer-note { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; font-size: .84rem; font-weight: 700; }
+.teaching-offer-note textarea { width: 100%; padding: 11px; border: 1px solid #dde1ec; border-radius: 10px; background: white; color: #24314d; font-weight: 400; }
+@media (max-width: 620px) {
+  .teaching-offer-actions { flex-direction: column; align-items: stretch; }
+  .teaching-offer-actions button { width: 100%; }
+  .teaching-offer-admin .teaching-offer-card { padding: 13px; }
+}
+
+/* Lesson-level placement feedback: always show the actual unit state. */
+.teaching-group-progress { margin: 6px 0 !important; color: #4c4793 !important; font-weight: 700; }
+.teaching-status-list { list-style-position: outside; }
+.teaching-status-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.teaching-status-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.teaching-status-list .status { flex: none; white-space: nowrap; font-size: .73rem; }
+.teaching-existing-offer { display: grid; justify-items: start; gap: 9px; }
+.teaching-existing-offer p { margin: 0; }
+.teaching-offered-units { margin: 0 0 5px; padding-left: 22px; color: #53617b; font-size: .82rem; }
+@media (max-width: 520px) {
+  .teaching-status-list li { align-items: flex-start; flex-direction: column; gap: 6px; }
+}
+
+.teaching-group-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 620px) {
+  .teaching-group-toolbar { width: 100%; }
+  .teaching-group-toolbar button { flex: 1 1 100%; }
+}
+
+/* Readable history of previous offer rounds, shared by both roles. */
+.teaching-offer-history { min-width: 0; width: 100%; margin: 8px 0; padding: 11px 13px; border: 1px solid #e3e6f1; border-radius: 10px; background: #f8f9fd; }
+.teaching-offer-history summary { cursor: pointer; color: #5749a8; font-size: .82rem; font-weight: 750; }
+.teaching-offer-history summary:focus-visible { outline: 2px solid #6758c8; outline-offset: 3px; }
+.teaching-offer-history ol { margin: 12px 0 0; padding-left: 23px; display: grid; gap: 12px; }
+.teaching-offer-history ol > li { font-size: .8rem; color: #44516e; overflow-wrap: anywhere; }
+.teaching-offer-history ul { margin: 6px 0 0; padding-left: 17px; }
+.teaching-offer-history ul li { font-size: .77rem; color: #69748d; }
+
+/* Teacher lesson cards: a clear subject, date, time and class hierarchy. */
+.teacher-group-preview .card-heading p{color:#57657d;font-size:.87rem;line-height:1.55;max-width:65ch}
+.teacher-group-preview .teaching-group-item-header h3{font-size:1.05rem;line-height:1.4;color:#23324e;letter-spacing:-.015em}
+.teacher-group-preview .teaching-group-item-header{margin-bottom:15px}
+.teacher-group-preview .teaching-group-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap;color:#53617b;font-size:.82rem;font-weight:650;margin:8px 0}
+.teacher-group-preview .teaching-open-count{border:1px solid #e0e5ef;border-radius:6px;padding:3px 8px;background:#f6f8fc;color:#455671;font-size:.76rem}
+.teacher-group-preview .teaching-group-description{color:#637089;font-size:.83rem;line-height:1.6;margin:8px 0 0;max-width:70ch}
+.teacher-group-preview .teaching-app-unit{grid-template-columns:auto minmax(0,1fr) auto;min-height:83px;padding:14px 16px;gap:15px}
+.teacher-group-preview .teaching-app-unit input{width:18px;height:18px}
+.teacher-group-preview .lesson-details{display:flex;flex-direction:column;gap:7px;min-width:0}
+.teacher-group-preview .lesson-subject{color:#263451;font-size:.91rem;line-height:1.35;font-weight:800}
+.teacher-group-preview .lesson-meta{display:flex;flex-wrap:wrap;gap:7px 16px;color:#5d6b81;font-size:.78rem;font-weight:550;line-height:1.4}
+.teacher-group-preview .lesson-meta>span{white-space:nowrap}
+.teacher-group-preview .lesson-state{padding:5px 9px;border-radius:7px;font-weight:750;font-size:.72rem;white-space:nowrap}
+.teacher-group-preview .lesson-state.applied{background:#edeafd;color:#5748ae}
+.teacher-group-preview .lesson-state.eligible{background:#e8f6ed;color:#216c4c}
+.teacher-group-preview .lesson-state.unavailable{background:#eff1f5;color:#66728a}
+.teacher-group-preview .teaching-app-unit:has(input:checked){background:#f6f4ff;border-color:#b8adeb}
+.teacher-group-preview .teaching-app-unit:focus-within{outline:2px solid #675bd5;outline-offset:2px}
+@media(max-width:620px){.teacher-group-preview .teaching-app-unit{grid-template-columns:auto minmax(0,1fr);align-items:start}.teacher-group-preview .lesson-state{grid-column:2;justify-self:start}.teacher-group-preview .lesson-meta>span{white-space:normal}}
+
+/* Applied selections are historic records, not disabled selectable checkboxes. */
+.teacher-group-preview .lesson-applied-indicator{display:grid;place-items:center;width:19px;height:19px;align-self:center;border-radius:6px;background:#ece9fc;color:#5646ae;font-size:.83rem;font-weight:900}
+.teacher-group-preview .teaching-application-count{font-size:.77rem;color:#58677e;font-weight:650}
+.teacher-group-preview .teaching-app-unit:has(.lesson-applied-indicator){cursor:default}
+@media(max-width:620px){.teacher-group-preview .lesson-applied-indicator{align-self:start;margin-top:11px}}

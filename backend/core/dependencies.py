@@ -5,6 +5,7 @@ from sqlmodel import Session, select
 from database import get_db
 from core.security import decode_token
 from models.user import User, Role
+from models.verification import AccountStatus, UserAccountState, TeacherVerification, VerificationStatus
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
@@ -20,13 +21,17 @@ def get_current_user(
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    user_id: int = payload.get("sub")
-    if user_id is None:
+    subject = payload.get("sub")
+    # A signed token with a malformed subject must not turn into a server error.
+    if not isinstance(subject, str) or not subject.isdecimal():
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
-    user = db.get(User, int(user_id))
+    user = db.get(User, int(subject))
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+    account = db.get(UserAccountState, user.id)
+    if account is not None and account.status == AccountStatus.SUSPENDED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
     return user
 
 
@@ -44,9 +49,18 @@ def require_platform_admin(current_user: User = Depends(get_current_user)) -> Us
     return current_user
 
 
-def require_teacher(current_user: User = Depends(get_current_user)) -> User:
+def require_teacher(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> User:
     if current_user.role != Role.TEACHER:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Teacher access required")
     if not current_user.is_approved:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Teacher approval required")
+    # Legacy accounts remain supported while migrating. If a teacher has entered
+    # the new verification workflow, however, only an explicit VERIFIED decision
+    # grants teaching access; a stale legacy flag cannot override review status.
+    verification = db.get(TeacherVerification, current_user.id)
+    if verification is not None and verification.status != VerificationStatus.VERIFIED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Qualification verification required")
     return current_user

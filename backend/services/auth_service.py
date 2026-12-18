@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlmodel import Session, select
 
 from models.user import User, Role
+from models.verification import AccountStatus, UserAccountState
 from models.subject import UserSubject
 from core.security import hash_password, verify_password, create_access_token
 from schemas.auth import RegisterRequest, TokenResponse
@@ -21,7 +22,7 @@ def generate_personal_number(db: Session) -> str:
             return number
 
 
-def register_user(data: RegisterRequest, db: Session) -> User:
+def register_user(data: RegisterRequest, db: Session, *, commit: bool = True) -> User:
     # Check email uniqueness
     existing = db.exec(select(User).where(User.email == data.email)).first()
     if existing:
@@ -42,14 +43,15 @@ def register_user(data: RegisterRequest, db: Session) -> User:
         is_approved=False,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
+    db.flush()
 
     # Attach selected subjects
     for subject_id in (data.subjects or []):
         link = UserSubject(user_id=user.id, subject_id=subject_id)
         db.add(link)
-    db.commit()
+    if commit:
+        db.commit()
+        db.refresh(user)
 
     return user
 
@@ -62,12 +64,12 @@ def authenticate_user(email: str, password: str, db: Session) -> TokenResponse:
             detail="Invalid email or password",
         )
 
-    if user.role == Role.TEACHER and not user.is_approved:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account is pending admin approval",
-        )
+    account = db.get(UserAccountState, user.id)
+    if account is not None and account.status == AccountStatus.SUSPENDED:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account suspended")
 
+    # Authentication proves identity, not permission to apply for assignments.
+    # require_teacher still rejects unapproved teachers for protected workflows.
     token = create_access_token({"sub": str(user.id), "role": user.role})
     return TokenResponse(access_token=token, role=user.role)
 

@@ -135,7 +135,21 @@ def test_teacher_registration_requires_admin_approval(setup_api):
     assert register.json()["is_approved"] is False
 
     pending_login = client.post("/api/v1/auth/login", data={"username": email, "password": password})
-    assert pending_login.status_code == 403, pending_login.text
+    assert pending_login.status_code == 200, pending_login.text
+    pending_token = pending_login.json()["access_token"]
+    pending_me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {pending_token}"})
+    assert pending_me.status_code == 200, pending_me.text
+    assert pending_me.json()["is_approved"] is False
+
+    # Do not trust a successful login alone. Exercise the real role dependency,
+    # not the permissive teacher override used by the other workflow tests.
+    teacher_override = app.dependency_overrides.pop(require_teacher)
+    try:
+        headers = {"Authorization": f"Bearer {pending_token}"}
+        assert client.get("/api/v1/requests/open", headers=headers).status_code == 403
+        assert client.post("/api/v1/requests/999/apply", headers=headers).status_code == 403
+    finally:
+        app.dependency_overrides[require_teacher] = teacher_override
 
     teacher_id = register.json()["id"]
     approval = client.patch(f"/api/v1/teachers/{teacher_id}/approve")

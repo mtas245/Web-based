@@ -6,7 +6,7 @@ from sqlmodel import Session
 from database import get_db
 from core.dependencies import get_current_user
 from models.user import User
-from services import profile_service
+from services import profile_service, document_service
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -28,7 +28,7 @@ def get_my_profile(
         "role": current_user.role,
         "is_approved": current_user.is_approved,
         "profile_picture": current_user.profile_picture,
-        "documents_path": current_user.documents_path,
+        "document_ids": document_service.document_ids(current_user),
         "subjects": [{"id": s.id, "name": s.name, "level": s.level} for s in subjects],
         "created_at": current_user.created_at.isoformat() if current_user.created_at else None,
     }

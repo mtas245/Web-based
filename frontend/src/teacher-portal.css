@@ -1,0 +1,156 @@
+/* Teacher portal: readable role navigation and a clearly visible account menu. */
+.teacher-portal-topbar{min-height:76px;position:relative;z-index:3}
+.teacher-account-actions{gap:15px}
+.teacher-account{display:flex;align-items:center;gap:11px;min-width:0}
+.teacher-account-avatar{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;background:#eeeafd;color:#6253c1;border-radius:12px;font-weight:800}
+.teacher-account-details{display:flex;flex-direction:column;min-width:0;gap:3px}
+.teacher-account-details strong{font-size:.88rem;color:#24304a;max-width:240px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.teacher-account-details small{font-size:.73rem;color:#77849a}
+.teacher-sign-out{border:1px solid #e0dafa;background:#f0eefb;color:#5548aa;border-radius:10px;font-weight:800;padding:11px 16px;white-space:nowrap;display:flex;align-items:center;gap:10px}
+.teacher-sign-out:hover{background:#e7e2fc}
+.teacher-sign-out:focus-visible,.teacher-nav-link:focus-visible{outline:2px solid #675bd5;outline-offset:3px}
+.teacher-portal-shell{width:min(100%,1440px);margin:0 auto;display:grid;grid-template-columns:235px minmax(0,1fr);gap:32px;align-items:start;padding:35px clamp(20px,3vw,48px) 70px}
+.teacher-portal-nav{position:sticky;top:20px;display:grid;gap:6px;background:#fff;border:1px solid #eceef5;border-radius:15px;padding:20px 12px;box-shadow:0 5px 25px #2d31600a}
+.teacher-nav-eyebrow{font-size:.68rem;letter-spacing:.13em;color:#8c96ae;font-weight:800;padding:5px 12px 15px}
+.teacher-nav-link{border:0;background:transparent;color:#586780;border-radius:9px;padding:13px 14px;text-align:left;font-weight:700;line-height:1.4;cursor:pointer;width:100%}
+.teacher-nav-link:hover{background:#f7f5ff;color:#5143a6}
+.teacher-nav-link.active{background:#efecfc;color:#5345b1;font-weight:800}
+.teacher-portal-main{width:100%;min-width:0;max-width:none;padding:12px 0}
+.teacher-page-heading{margin-bottom:28px}
+.teacher-page-heading h1{line-height:1.2}
+.teacher-overview-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.teacher-overview-stats .stat{padding:23px 20px;min-width:0}
+.teacher-overview-stats .stat strong{font-size:1.9rem}
+.teacher-overview-stats .stat small{line-height:1.4}
+.teacher-overview-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.teacher-overview-card{margin:0;padding:24px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0}
+.teacher-overview-card h2{margin:0}
+.teacher-overview-card p{margin:0;flex:1}
+.teacher-overview-card .primary,.teacher-overview-card .secondary{margin-top:4px}
+.teacher-overview-disclaimer{font-size:.8rem;margin-top:20px}
+.teacher-portal-main .teacher-group-preview{margin-top:0}
+@media(max-width:1100px){
+  .teacher-portal-shell{grid-template-columns:195px minmax(0,1fr);gap:20px;padding:25px 22px 55px}
+  .teacher-overview-stats{gap:10px}
+  .teacher-overview-stats .stat{padding:19px}
+}
+@media(max-width:800px){
+  .teacher-portal-shell{display:block;padding:20px 20px 45px}
+  .teacher-portal-nav{position:static;display:flex;flex-wrap:wrap;gap:7px;margin-bottom:22px;padding:12px}
+  .teacher-nav-eyebrow{flex-basis:100%;padding:4px 9px 7px}
+  .teacher-nav-link{width:auto;flex:1 1 auto;text-align:center;padding:10px 12px;font-size:.84rem}
+  .teacher-portal-main{padding:0}
+  .teacher-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .teacher-overview-stats .stat:last-child{grid-column:1/-1}
+}
+@media(max-width:600px){
+  .teacher-portal-topbar{padding:12px 16px;gap:12px}
+  .teacher-portal-topbar .brand{font-size:1.15rem;gap:8px}
+  .teacher-portal-topbar .brand-icon{width:33px;height:33px}
+  .teacher-account-actions{gap:8px}
+  .teacher-account-avatar{width:32px;height:32px;flex-basis:32px}
+  .teacher-account-details strong{max-width:110px;font-size:.78rem}
+  .teacher-account-details small{font-size:.68rem}
+  .teacher-sign-out{padding:9px 10px;font-size:.8rem}
+  .teacher-portal-shell{padding:16px 14px 40px}
+  .teacher-nav-link{flex:1 1 calc(50% - 8px);font-size:.8rem}
+  .teacher-overview-links{grid-template-columns:1fr}
+  .teacher-overview-stats .stat{padding:16px}
+  .teacher-overview-stats .stat strong{font-size:1.55rem}
+  .teacher-page-heading{gap:12px}
+  .teacher-portal-main .card-heading{flex-wrap:wrap}
+}
+@media(max-width:390px){
+  .teacher-account-avatar,.teacher-account-details small{display:none}
+  .teacher-account-details strong{max-width:92px}
+}
+
+/* Legacy teacher mobile styles hide generic spans; restore the new account widget. */
+@media(max-width:720px){
+  .teacher-actions .teacher-account-details{display:flex}
+  .teacher-actions .teacher-account-avatar{display:grid}
+}
+
+/* Interactive dashboard summary cards: the whole card is a keyboard-accessible link to its section. */
+.dashboard-stat-link{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;min-width:0;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.dashboard-stat-link:hover{transform:translateY(-2px);border-color:#b6aaf0;box-shadow:0 10px 26px rgba(70,60,135,.11)}
+.dashboard-stat-link:focus-visible{outline:3px solid #675bd5;outline-offset:3px}
+.dashboard-stat-link:active{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.dashboard-stat-link{transition:none}.dashboard-stat-link:hover{transform:none}}
+
+/* Restrained typography and compact refresh controls for teacher screens. */
+.teacher-page-heading .muted{color:#52617b;font-size:.94rem;line-height:1.6;max-width:65ch}
+.teacher-portal-main .card-heading .muted{color:#59677f;line-height:1.55}
+.teacher-portal-main .card-heading button.secondary,.teacher-page-heading button.secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:39px;padding:9px 13px;background:#fff;border:1px solid #dfe1ee;border-radius:9px;box-shadow:0 1px 3px #2d316009;color:#5146a5;font-size:.82rem;font-weight:750;line-height:1.3;white-space:nowrap}
+.teacher-portal-main .card-heading button.secondary:hover,.teacher-page-heading button.secondary:hover{background:#f8f7ff;border-color:#b7adee}
+.teacher-portal-main .card-heading button.secondary:focus-visible,.teacher-page-heading button.secondary:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+.refresh-symbol{display:inline-block;font-size:1.1em;line-height:1}
+@media(max-width:600px){.teacher-page-heading button.secondary{width:auto;max-width:100%}}
+
+/* Clear, reversible dashboard-focused result views. */
+.teacher-smart-focus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:12px 14px;background:#fafbfe;border:1px solid #e2e6f0;border-radius:10px;font-size:.82rem;color:#52617b;font-weight:700}
+.teacher-smart-focus label{font-size:.81rem;color:#52617b}
+.teacher-smart-focus select{width:auto;min-width:185px;max-width:100%;font-size:.83rem;padding:9px 11px}
+.teacher-smart-focus button{border:0;background:transparent;color:#5548af;font-size:.8rem;font-weight:800;padding:8px 10px;border-radius:8px}
+.teacher-smart-focus button:hover{background:#efecfc}
+.teacher-smart-focus button:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+@media(max-width:600px){.teacher-smart-focus select{min-width:0;width:100%}}
+
+/* Teacher application timeline cards, consistent with school-admin application UI. */
+.teacher-portal-main .teacher-application-list,.teacher-portal-main .teacher-individual-application-list{display:grid;gap:14px}
+.teacher-portal-main .teacher-application-card,.teacher-portal-main .teacher-individual-application-card{padding:22px;border:1px solid #e4e8f1;border-radius:13px;background:#fff;min-width:0}
+.teacher-portal-main .teacher-application-header,.teacher-portal-main .teacher-individual-application-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.teacher-portal-main .teacher-application-heading{min-width:0}
+.teacher-portal-main .teacher-application-eyebrow{font-size:.68rem;letter-spacing:.09em;color:#748097;font-weight:800}
+.teacher-portal-main .teacher-application-heading h3,.teacher-portal-main .teacher-individual-application-card h3{margin:7px 0;font-size:1.05rem;line-height:1.4;color:#253450}
+.teacher-portal-main .teacher-application-school,.teacher-portal-main .teacher-individual-application-card p{color:#617089;font-size:.84rem;line-height:1.5;margin:0}
+.teacher-portal-main .teacher-application-statuses{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0}
+.teacher-portal-main .teacher-application-badge{display:inline-block;background:#fff4da;color:#866820;border-radius:8px;padding:6px 10px;font-size:.73rem;font-weight:750;white-space:nowrap}
+.teacher-portal-main .teacher-application-badge.cancelled{background:#eff1f5;color:#59677f}
+.teacher-portal-main .teacher-application-badge.confirmed{background:#e8f6ed;color:#216c4c}
+.teacher-portal-main .teacher-application-lesson-count{font-weight:750;color:#52617a;font-size:.8rem;margin-bottom:11px}
+.teacher-portal-main .teacher-application-lessons{display:grid;gap:9px}
+.teacher-portal-main .teacher-application-lesson{padding:15px 17px;border:1px solid #e6e9f1;background:#fafbfe;border-radius:10px}
+.teacher-portal-main .teacher-application-lesson .lesson-details{display:grid;gap:8px}
+.teacher-portal-main .teacher-application-lesson .lesson-subject{color:#263451;font-size:.92rem}
+.teacher-portal-main .teacher-application-lesson .lesson-meta{display:flex;flex-wrap:wrap;gap:6px 17px;color:#5c6a81;font-size:.79rem}
+.teacher-portal-main .teacher-application-guidance{color:#59677e;line-height:1.6;font-size:.81rem;border-top:1px solid #e8eaf1;padding-top:13px;margin:17px 0 0}
+.teacher-portal-main .teacher-applications-empty{text-align:center;padding:34px 18px;border:1px dashed #e0e4ee;background:#fafbfe;border-radius:11px}
+.teacher-portal-main .teacher-applications-empty strong{color:#34435e;font-size:.9rem}
+.teacher-portal-main .teacher-applications-empty p{color:#68758c;font-size:.82rem;line-height:1.55;max-width:52ch;margin:9px auto 0}
+.teacher-portal-main .teacher-individual-application-top{margin-bottom:0}
+.teacher-portal-main .teacher-individual-application-card p.teacher-application-guidance{margin-top:16px}
+@media(max-width:650px){.teacher-portal-main .teacher-application-card,.teacher-portal-main .teacher-individual-application-card{padding:15px}.teacher-portal-main .teacher-application-header,.teacher-portal-main .teacher-individual-application-top{flex-direction:column}.teacher-portal-main .teacher-application-statuses{align-items:flex-start;flex-wrap:wrap;flex-direction:row}}
+
+/* Teacher offer cards: readable records and distinct cancellation history. */
+.teacher-portal-main .teacher-group-offers .card-heading button.secondary{display:inline-flex;align-items:center;gap:8px;min-height:39px;padding:9px 13px;background:#fff;border:1px solid #dfe1ee;border-radius:9px;color:#5146a5;font-size:.82rem;font-weight:750;white-space:nowrap}
+.teacher-portal-main .teacher-group-offers .card-heading button.secondary:hover{background:#f8f7ff;border-color:#b7adee}
+.teacher-portal-main .teacher-group-offers .teaching-offer-card{background:#fff;border:1px solid #e5e8f1;border-radius:13px;padding:23px;margin-bottom:16px}
+.teacher-portal-main .teacher-offer-title{display:grid;gap:7px;min-width:0}
+.teacher-portal-main .teacher-offer-eyebrow{font-size:.7rem;letter-spacing:.08em;color:#6d7a91;font-weight:800}
+.teacher-portal-main .teacher-offer-title h3{font-size:1.06rem;line-height:1.4;color:#253450;margin:0}
+.teacher-portal-main .teacher-offer-record-meta{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:.77rem;color:#617089;font-weight:650}
+.teacher-portal-main .teacher-offer-record-meta span+span{padding-left:12px;border-left:1px solid #dfe4ed}
+.teacher-portal-main .teacher-group-offers .status.closed{color:#5b687f;background:#eff1f5}
+.teacher-portal-main .teacher-offer-message{border:1px solid #e5e7f1;border-radius:10px;padding:13px 15px;background:#fafbfe;margin:15px 0}
+.teacher-portal-main .teacher-offer-message strong{color:#37455e;font-size:.8rem}
+.teacher-portal-main .teacher-offer-message p{color:#5e6c83;font-size:.82rem;line-height:1.55;margin:7px 0 0}
+.teacher-portal-main .teacher-offer-lessons{display:grid;gap:9px;margin:18px 0}
+.teacher-portal-main .teacher-offer-lesson{border:1px solid #e5e9f1;border-radius:10px;padding:14px 16px;background:#fafbfe;display:grid;gap:8px}
+.teacher-portal-main .teacher-offer-lesson strong{font-size:.91rem;color:#273652}
+.teacher-portal-main .teacher-offer-lesson-meta{display:flex;flex-wrap:wrap;gap:8px 17px;color:#5b6a82;font-size:.79rem}
+.teacher-portal-main .teacher-offer-cancellation{border:1px solid #e3e6ed;border-radius:10px;padding:14px 16px;background:#f3f5f8;margin:15px 0}
+.teacher-portal-main .teacher-offer-cancellation strong{font-size:.84rem;color:#47546b}
+.teacher-portal-main .teacher-offer-cancellation p{font-size:.82rem;line-height:1.6;color:#59677f;margin:7px 0 0;overflow-wrap:anywhere}
+@media(max-width:650px){.teacher-portal-main .teacher-group-offers .teaching-offer-card{padding:15px}.teacher-portal-main .teacher-offer-record-meta{gap:7px 10px}}
+
+/* Responsive teacher navigation and content spacing at phone widths. */
+@media(max-width:600px){
+  .teacher-portal-shell{padding-top:12px}
+  .teacher-portal-nav{gap:4px 8px;padding:12px;margin-bottom:12px}
+  .teacher-nav-eyebrow{padding:3px 9px 5px}
+  .teacher-nav-link{padding:10px 9px;min-height:43px}
+  .teacher-portal-main{padding-top:0}
+  .teacher-page-heading{margin-top:0;margin-bottom:19px}
+  .teacher-portal-main .card-heading{gap:12px}
+}

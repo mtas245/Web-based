@@ -11,7 +11,7 @@ export async function apiRequest(path, { token, ...options } = {}) {
   try {
     response = await fetch(`${BASE}${path}`, { ...options, headers })
   } catch {
-    throw new Error('Backend nicht erreichbar. Läuft FastAPI auf Port 8000?')
+    throw new Error('Unable to connect to EduSub. Check your internet connection and try again.')
   }
 
   if (!response.ok) {
@@ -19,8 +19,14 @@ export async function apiRequest(path, { token, ...options } = {}) {
     let detail = body.detail
     if (Array.isArray(detail)) detail = detail.map((item) => item.msg).join('; ')
     if (typeof detail !== 'string') detail = `HTTP ${response.status}`
-    if (response.status === 401) detail = 'Anmeldung ungültig oder abgelaufen. Bitte erneut anmelden.'
-    if (response.status === 403) detail = 'Keine Berechtigung für diese Aktion.'
+    if (response.status === 401) {
+      detail = path === '/auth/login'
+        ? 'Email address or password is incorrect. Please check your details and try again.'
+        : 'Your session is invalid or has expired. Please sign in again.'
+    }
+    if (response.status === 403) detail = 'You do not have permission to perform this action.'
+    if (response.status === 429) detail = 'Too many requests. Please try again shortly.'
+    if (response.status >= 500) detail = 'EduSub is temporarily unable to complete your request. Please try again.'
     throw new Error(detail)
   }
 
