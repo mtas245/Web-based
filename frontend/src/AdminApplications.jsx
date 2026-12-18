@@ -75,8 +75,8 @@ export default function AdminApplications({ token, requests, onRequestsChanged, 
     {error && <p className="alert error" role="alert">{error}</p>}
     {notice && <p className="alert success" role="status">{notice}</p>}
     {loading ? <p className="muted">Loading applications …</p> : <>
-      <div className="table-scroll"><table><thead><tr><th>TEACHER</th><th>REQUEST</th><th>APPLIED ON</th><th>ACTIONS</th></tr></thead><tbody>{applications.map((application) => <tr key={application.id}><td>{teacherName(application.teacher_id)}</td><td>{requestLabel(application.request_id)}</td><td>{new Date(application.applied_at).toLocaleDateString('en-GB')}</td><td><div className="decision-actions"><button className="primary" disabled={busyId !== null} onClick={() => decide(application, 'approve')}>{busyId === application.id ? 'Please wait …' : 'Approve'}</button><button className="secondary" disabled={busyId !== null} onClick={() => decide(application, 'reject')}>Decline</button></div></td></tr>)}</tbody></table></div>
-      {!applications.length && <div className="empty">No pending individual-request applications.</div>}
+      {!!applications.length && <div className="table-scroll"><table><thead><tr><th>TEACHER</th><th>REQUEST</th><th>APPLIED ON</th><th>ACTIONS</th></tr></thead><tbody>{applications.map((application) => <tr key={application.id}><td>{teacherName(application.teacher_id)}</td><td>{requestLabel(application.request_id)}</td><td>{new Date(application.applied_at).toLocaleDateString('en-GB')}</td><td><div className="decision-actions"><button className="primary" disabled={busyId !== null} onClick={() => decide(application, 'approve')}>{busyId === application.id ? 'Please wait …' : 'Approve'}</button><button className="secondary" disabled={busyId !== null} onClick={() => decide(application, 'reject')}>Decline</button></div></td></tr>)}</tbody></table></div>}
+      {!applications.length && <div className="school-applications-empty"><strong>No applications awaiting review</strong><p>New individual-request applications will appear here when a substitute teacher applies.</p></div>}
     </>}
   </section>
 }
