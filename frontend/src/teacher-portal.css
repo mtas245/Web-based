@@ -95,3 +95,29 @@
 .teacher-smart-focus button:hover{background:#efecfc}
 .teacher-smart-focus button:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
 @media(max-width:600px){.teacher-smart-focus select{min-width:0;width:100%}}
+
+/* Teacher application timeline cards, consistent with school-admin application UI. */
+.teacher-portal-main .teacher-application-list,.teacher-portal-main .teacher-individual-application-list{display:grid;gap:14px}
+.teacher-portal-main .teacher-application-card,.teacher-portal-main .teacher-individual-application-card{padding:22px;border:1px solid #e4e8f1;border-radius:13px;background:#fff;min-width:0}
+.teacher-portal-main .teacher-application-header,.teacher-portal-main .teacher-individual-application-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.teacher-portal-main .teacher-application-heading{min-width:0}
+.teacher-portal-main .teacher-application-eyebrow{font-size:.68rem;letter-spacing:.09em;color:#748097;font-weight:800}
+.teacher-portal-main .teacher-application-heading h3,.teacher-portal-main .teacher-individual-application-card h3{margin:7px 0;font-size:1.05rem;line-height:1.4;color:#253450}
+.teacher-portal-main .teacher-application-school,.teacher-portal-main .teacher-individual-application-card p{color:#617089;font-size:.84rem;line-height:1.5;margin:0}
+.teacher-portal-main .teacher-application-statuses{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0}
+.teacher-portal-main .teacher-application-badge{display:inline-block;background:#fff4da;color:#866820;border-radius:8px;padding:6px 10px;font-size:.73rem;font-weight:750;white-space:nowrap}
+.teacher-portal-main .teacher-application-badge.cancelled{background:#eff1f5;color:#59677f}
+.teacher-portal-main .teacher-application-badge.confirmed{background:#e8f6ed;color:#216c4c}
+.teacher-portal-main .teacher-application-lesson-count{font-weight:750;color:#52617a;font-size:.8rem;margin-bottom:11px}
+.teacher-portal-main .teacher-application-lessons{display:grid;gap:9px}
+.teacher-portal-main .teacher-application-lesson{padding:15px 17px;border:1px solid #e6e9f1;background:#fafbfe;border-radius:10px}
+.teacher-portal-main .teacher-application-lesson .lesson-details{display:grid;gap:8px}
+.teacher-portal-main .teacher-application-lesson .lesson-subject{color:#263451;font-size:.92rem}
+.teacher-portal-main .teacher-application-lesson .lesson-meta{display:flex;flex-wrap:wrap;gap:6px 17px;color:#5c6a81;font-size:.79rem}
+.teacher-portal-main .teacher-application-guidance{color:#59677e;line-height:1.6;font-size:.81rem;border-top:1px solid #e8eaf1;padding-top:13px;margin:17px 0 0}
+.teacher-portal-main .teacher-applications-empty{text-align:center;padding:34px 18px;border:1px dashed #e0e4ee;background:#fafbfe;border-radius:11px}
+.teacher-portal-main .teacher-applications-empty strong{color:#34435e;font-size:.9rem}
+.teacher-portal-main .teacher-applications-empty p{color:#68758c;font-size:.82rem;line-height:1.55;max-width:52ch;margin:9px auto 0}
+.teacher-portal-main .teacher-individual-application-top{margin-bottom:0}
+.teacher-portal-main .teacher-individual-application-card p.teacher-application-guidance{margin-top:16px}
+@media(max-width:650px){.teacher-portal-main .teacher-application-card,.teacher-portal-main .teacher-individual-application-card{padding:15px}.teacher-portal-main .teacher-application-header,.teacher-portal-main .teacher-individual-application-top{flex-direction:column}.teacher-portal-main .teacher-application-statuses{align-items:flex-start;flex-wrap:wrap;flex-direction:row}}
