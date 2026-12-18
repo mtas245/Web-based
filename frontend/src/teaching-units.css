@@ -116,3 +116,9 @@
 .teacher-group-preview .teaching-app-unit:has(input:checked){background:#f6f4ff;border-color:#b8adeb}
 .teacher-group-preview .teaching-app-unit:focus-within{outline:2px solid #675bd5;outline-offset:2px}
 @media(max-width:620px){.teacher-group-preview .teaching-app-unit{grid-template-columns:auto minmax(0,1fr);align-items:start}.teacher-group-preview .lesson-state{grid-column:2;justify-self:start}.teacher-group-preview .lesson-meta>span{white-space:normal}}
+
+/* Applied selections are historic records, not disabled selectable checkboxes. */
+.teacher-group-preview .lesson-applied-indicator{display:grid;place-items:center;width:19px;height:19px;align-self:center;border-radius:6px;background:#ece9fc;color:#5646ae;font-size:.83rem;font-weight:900}
+.teacher-group-preview .teaching-application-count{font-size:.77rem;color:#58677e;font-weight:650}
+.teacher-group-preview .teaching-app-unit:has(.lesson-applied-indicator){cursor:default}
+@media(max-width:620px){.teacher-group-preview .lesson-applied-indicator{align-self:start;margin-top:11px}}
