@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { apiRequest } from './api'
 
+function OfferLesson({ unit, getSubject }) {
+  const date = new Intl.DateTimeFormat('en-GB', {weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date(`${unit.date}T12:00:00`))
+  return <div className="teacher-offer-lesson"><strong>{getSubject(unit.subject_id)}</strong><div className="teacher-offer-lesson-meta"><span>{date}</span><span>{unit.start_time.slice(0,5)}–{unit.end_time.slice(0,5)}</span><span>Class {unit.grade_level}</span></div></div>
+}
+
 /** An offer becomes binding only after teacher acceptance. */
 export default function TeacherGroupOffers({ token, subjects, initialFilter = 'all' }) {
   const [offers, setOffers] = useState([])
@@ -63,7 +68,7 @@ export default function TeacherGroupOffers({ token, subjects, initialFilter = 'a
       onClick={async () => {
         setError('')
         try { await reload() } catch (err) { setError(err.message) }
-      }}>↻ Refresh</button></div>
+      }}><span className="refresh-symbol" aria-hidden="true">↻</span> Refresh offers</button></div>
     <div className="teacher-smart-focus">
       <label htmlFor="teacher-offer-status-filter">Show offers</label>
       <select id="teacher-offer-status-filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
@@ -84,20 +89,17 @@ export default function TeacherGroupOffers({ token, subjects, initialFilter = 'a
           const group = groups.find((item) => item.id === offer.group_id)
           return <article className="teaching-offer-card" key={offer.id}>
             <div className="teaching-group-item-header">
-              <h3>Offer #{offer.id} · Version {offer.version} · {group?.title || `Group #${offer.group_id}`}</h3>
-              <span className={'status ' + (offer.status === 'accepted' ? 'filled' : 'open')}>
+              <div className="teacher-offer-title"><span className="teacher-offer-eyebrow">TEACHING OFFER</span><h3>{group?.title || `Teaching group #${offer.group_id}`}</h3><div className="teacher-offer-record-meta"><span>Offer #{offer.id}</span><span>Version {offer.version}</span><span>{offer.unit_ids.length} {offer.unit_ids.length === 1 ? 'lesson' : 'lessons'} offered</span></div></div>
+              <span className={'status ' + (offer.status === 'accepted' ? 'filled' : offer.status === 'assignment_cancelled' || offer.status === 'cancelled' ? 'closed' : 'open')}>
                 {statusText[offer.status] || offer.status}
               </span>
             </div>
-            {offer.note && <p className="muted">{offer.note}</p>}
-            {offer.assignment_cancellation && <p className="alert" role="status">Cancelled by the school: {offer.assignment_cancellation.reason}</p>}
-            <ul>{offer.unit_ids.map((unitId) => {
+            {offer.note && <div className="teacher-offer-message"><strong>Message from school</strong><p>{offer.note}</p></div>}
+            <div className="teacher-offer-lessons">{offer.unit_ids.map((unitId) => {
               const unit = offer.units?.find((entry) => entry.id === unitId)
-              return <li key={unitId}>{unit
-                ? `${unit.date} · ${unit.start_time.slice(0,5)}–${unit.end_time.slice(0,5)} · ${unit.grade_level} · ${getSubject(unit.subject_id)}`
-                : `Lesson #${unitId}`}
-              </li>
-            })}</ul>
+              return unit ? <OfferLesson key={unitId} unit={unit} getSubject={getSubject} /> : <div className="teacher-offer-lesson" key={unitId}><strong>Lesson #{unitId}</strong></div>
+            })}</div>
+            {offer.assignment_cancellation && <div className="teacher-offer-cancellation" role="status"><strong>Assignment cancelled by the school</strong><p>{offer.assignment_cancellation.reason}</p></div>}
             {offer.history?.length > 0 && <details className="teaching-offer-history">
               <summary>Previous offer versions ({offer.history.length})</summary>
               <ol>{offer.history.map((previous) => <li key={previous.version}>
