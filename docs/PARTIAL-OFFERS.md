@@ -1,6 +1,6 @@
 # EduSub v2 — Partial Offers, Acceptance and Confirmed Assignments (Phase 3)
 
-This increment implements an explicit lesson-level offer workflow. No legacy
+**Historical implementation note (Phase 3):** This document describes the original lesson-level offer implementation. Later increments added offer revisions and controlled cancellation of accepted assignments; see [Offer Revisions and History](OFFER-REVISIONS-AND-HISTORY.md) and [Confirmed Assignment Cancellation](ACCEPTED-ASSIGNMENT-CANCELLATION.md). No legacy
 `SubstituteRequest` or `Application` is migrated or rewritten.
 
 ## Process
@@ -72,10 +72,10 @@ production cutover. Deployment to other database engines requires a reviewed
 row-lock/transaction implementation; the current serialized acceptance
 is specifically designed for SQLite.
 
-## Scope still open
+## Scope open at the time of Phase 3
 
 - Application withdrawal or amendment; accepting outdated offer versions is rejected. Confirmed offers remain immutable.
-- Explicit administrator cancellation and reassignment of an accepted lesson.
+- At the time, explicit administrator cancellation of an accepted assignment was not implemented; a controlled cancellation process was subsequently added. Reassignment remains subject to the current workflow and eligibility rules.
 - Offer expiry reminders, schedule calendar, collision checks with external
   calendars, availability preferences.
 - Multi-user concurrency/load tests and production database hardening.
