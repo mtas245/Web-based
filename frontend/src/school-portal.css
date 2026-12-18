@@ -181,3 +181,18 @@
 .school-admin-content .school-filter-clear:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
 .school-admin-content .school-filter-empty{padding:30px 15px;text-align:center;color:#64718a;border:1px dashed #e4e7f1;border-radius:10px;margin-top:15px;font-size:.85rem}
 @media(max-width:600px){.school-admin-content .school-smart-filter select{flex:1 1 100%;min-width:0}}
+
+/* Accessible, in-page confirmation for irreversible accepted-assignment cancellations. */
+.school-admin-content .admin-cancel-confirmation{width:100%;margin:16px 0 0;padding:19px;border:1px solid #e5cdd4;background:#fffafa;border-radius:11px;display:grid;gap:11px}
+.school-admin-content .admin-cancel-confirmation h5{margin:0;color:#893a4e;font-size:.96rem}
+.school-admin-content .admin-cancel-confirmation p{margin:0;color:#59667c;font-size:.83rem;line-height:1.6}
+.school-admin-content .admin-cancel-confirmation label{color:#36435c;font-size:.83rem;font-weight:750}
+.school-admin-content .admin-cancel-confirmation label span{font-weight:500;color:#65748b}
+.school-admin-content .admin-cancel-confirmation textarea{width:100%;min-height:92px;border:1px solid #d5dbe7;border-radius:9px;padding:12px;font:inherit;font-size:.87rem;resize:vertical;background:#fff}
+.school-admin-content .admin-cancel-confirmation textarea:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
+.school-admin-content .admin-cancel-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.school-admin-content .admin-cancel-actions button{min-height:40px;border-radius:9px;padding:9px 14px;font-weight:750;font-size:.82rem}
+.school-admin-content .admin-cancel-submit{color:#fff;background:#9b4051;border:1px solid #9b4051;cursor:pointer}
+.school-admin-content .admin-cancel-submit:hover:not(:disabled){background:#842d40}
+.school-admin-content .admin-cancel-submit:disabled{opacity:.48;cursor:not-allowed}
+.school-admin-content .admin-cancel-submit:focus-visible{outline:2px solid #675bd5;outline-offset:2px}
