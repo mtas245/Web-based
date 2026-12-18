@@ -1,46 +1,46 @@
-# EduSub v2 — kontrollierte Stornierung bestätigter Einsätze
+# EduSub v2 — Controlled Cancellation of Confirmed Assignments
 
-Diese Funktion ist **getrennt** von der Rücknahme offener Angebote.
+This workflow is **separate** from withdrawing an outstanding offer.
 
-## Geschäftsregeln
+## Business rules
 
-- Nur die Schuladministration der betreffenden Schule darf stornieren.
-- Nur bestätigte Angebote (`accepted`) mit ausschliesslich **zukünftigen** Lektionen können storniert werden.
-- Der Vorgang storniert **alle** im angenommenen Angebot enthaltenen Lektionen; einzelne Lektionen werden nicht getrennt storniert.
-- Eine Begründung mit 10–1000 Zeichen ist verpflichtend.
-- In einer Datenbanktransaktion werden bestehende Platzierungen aufgehoben, Lektionen wieder geöffnet (bei noch offener Gruppe) und ein unveränderlicher Audit-Datensatz gespeichert.
-- Das Angebot erhält `assignment_cancelled`, wird nicht erneut akzeptiert und kann nicht durch die bestehende Angebotsversionsfunktion ersetzt werden.
-- Historische Angebotsversionen bleiben erhalten; Lehrperson und Schule sehen den Stornierungsgrund.
-- Die Einträge im Audit enthalten Angebot-ID, Schuladministrator, Lehrperson, alle betroffenen Lektionen, Grund und Zeitstempel. Keine unkommentierte Löschung der Historie.
+- Only an administrator of the school that owns the assignment can cancel it.
+- Only accepted offers (`accepted`) consisting **entirely of future lessons** can be cancelled.
+- Cancellation affects **all** lessons in the accepted offer; individual lessons cannot be cancelled separately through this operation.
+- A reason of **10–1,000 characters** is required.
+- Within a database transaction, existing placements are removed, lessons are reopened if the group is still open, and an immutable audit record is stored.
+- The offer moves to `assignment_cancelled`. It cannot be accepted again or replaced through the existing offer-versioning workflow.
+- Earlier offer versions remain available; both teacher and school can view the cancellation reason.
+- Audit records contain the offer ID, school administrator, teacher, affected lessons, reason and timestamp. The history is not silently deleted.
 
 ## API
 
 `POST /api/v1/assignment-groups/offers/{offer_id}/cancel-accepted`
 
-Request: `{"reason":"Stornierung wegen geänderter Unterrichtsplanung"}`
+Example body:
 
-Erfolg: 200 mit aktualisiertem `GroupOfferRead` inkl. `assignment_cancellation`.
+```json
+{"reason":"Cancellation due to a change in the teaching schedule"}
+```
 
-Fehler: 401 ohne Login, 403 falsche Rolle, 404 schulfremd/nicht vorhanden, 409 falscher Zustand/vergangene Lektionen/Konflikt, 422 ungültiger Grund.
+- **200:** updated `GroupOfferRead`, including `assignment_cancellation`.
+- **401:** unauthenticated; **403:** incorrect role; **404:** non-existent or other-school resource; **409:** invalid state, past lessons or conflict; **422:** invalid reason.
 
-## Migration
+## Database migration
 
-`2026_12_accepted_assignment_cancellation_v1` erstellt additiv `acceptedassignmentcancellation`. Sie läuft beim Backend-Start; bereits bestehende bestätigte Einsätze bleiben unverändert.
+The additive migration `2026_12_accepted_assignment_cancellation_v1` creates `acceptedassignmentcancellation`. It runs at backend startup and does not change already confirmed assignments.
 
-## Lokale Verifikation
+## Local verification
 
-**Backend vor dem Pull stoppen und `backend/edusub.db` sichern.**
+**Stop the backend and back up the local SQLite database before introducing schema changes.** The current test commands, from the repository root, are:
 
 ```powershell
-cd C:\Users\Kirta\Web-based
-git pull --ff-only origin feature/edusub-v2-security-foundation
-cd backend
-.\.venv\Scripts\python.exe -m pytest -q
-cd ..\frontend
-npm test
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+cd frontend
+npm test -- --run
 npm run build
 ```
 
-Browsertest ausschliesslich mit einer Testgruppe und einer zukünftigen angenommenen Lektion: Als Schuladmin stornieren, Begründung eingeben, Gruppe aktualisieren. Lektion muss wieder offen sein. Als Lehrperson aktualisieren; Stornierung und Grund müssen sichtbar sein. Zweite Stornierung muss zurückgewiesen werden.
+For a manual browser test, use only a disposable fictional group with an accepted future lesson. Cancel as the school's administrator, enter a reason and refresh: the lesson should be open again if its group remains open. Refresh as the teacher to inspect the cancelled offer and reason. A second cancellation must be rejected.
 
-**Vor Abgabe**: Dies ist keine automatische Benachrichtigung via E-Mail; die Lehrperson sieht die Änderung nach dem Aktualisieren im Portal. Der Frontend-Button wird auch bei bereits vergangenen Einsätzen gerendert, aber das Backend weist deren Stornierung mit 409 ab.
+**Limitations:** This does not send an automatic email notification; the teacher sees the change after refreshing the portal. The frontend may display the cancellation action for an already elapsed assignment, but the backend rejects that request with HTTP 409.

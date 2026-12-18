@@ -1,6 +1,6 @@
-# EduSub v2 — Teilangebote, Annahme und verbindliche Besetzung (Phase 3)
+# EduSub v2 — Partial Offers, Acceptance and Confirmed Assignments (Phase 3)
 
-This increment implements an explicit lesson-level offer workflow. No legacy
+**Historical implementation note (Phase 3):** This document describes the original lesson-level offer implementation. Later increments added offer revisions and controlled cancellation of accepted assignments; see [Offer Revisions and History](OFFER-REVISIONS-AND-HISTORY.md) and [Confirmed Assignment Cancellation](ACCEPTED-ASSIGNMENT-CANCELLATION.md). No legacy
 `SubstituteRequest` or `Application` is migrated or rewritten.
 
 ## Process
@@ -42,7 +42,7 @@ intact.
 ## REST endpoints
 
 - `POST /api/v1/assignment-groups/applications/{application_id}/offer`
-  school admin only. Body `{"unit_ids":[1,2],"note":"Bitte bestätigen"}`.
+  school admin only. Body `{"unit_ids":[1,2],"note":"Please confirm"}`.
 - `GET /api/v1/assignment-groups/offers/school` admin: own school's offers.
 - `GET /api/v1/assignment-groups/offers/my` teacher: own offers with
   complete lesson details even after filled/closed.
@@ -72,10 +72,10 @@ production cutover. Deployment to other database engines requires a reviewed
 row-lock/transaction implementation; the current serialized acceptance
 is specifically designed for SQLite.
 
-## Scope still open
+## Scope open at the time of Phase 3
 
 - Application withdrawal or amendment; accepting outdated offer versions is rejected. Confirmed offers remain immutable.
-- Explicit administrator cancellation and reassignment of an accepted lesson.
+- At the time, explicit administrator cancellation of an accepted assignment was not implemented; a controlled cancellation process was subsequently added. Reassignment remains subject to the current workflow and eligibility rules.
 - Offer expiry reminders, schedule calendar, collision checks with external
   calendars, availability preferences.
 - Multi-user concurrency/load tests and production database hardening.
@@ -93,8 +93,8 @@ npm run build
 ```
 
 Browser workflow: the school administrator selects a subset from an existing
-pending group application, submits an offer; the teacher refreshes **Meine
-Unterrichtsangebote**, accepts; the school refreshes and sees `Angenommen`,
+pending group application, submits an offer; the teacher refreshes **My
+teaching offers**, accepts; the school refreshes and sees `Accepted`,
 and the group marks only those selected units `filled`. Try a second offer
 for the same unit using another teacher to confirm that it is cancelled, and
 test declining a separate offer does not fill lessons.

@@ -1,6 +1,6 @@
-# EduSub v2 – Unterrichtsgruppen und Lektionen (Phase 1)
+# EduSub v2 — Teaching Groups and Lessons (Phase 1)
 
-This release is **the data model and listing/creation phase**, not the partial-application/offer phase.
+**Historical implementation note (Phase 1):** This document records the initial data model and group creation/listing phase. Partial applications, offers and acceptance were implemented in later phases; see [Partial Applications](PARTIAL-APPLICATIONS.md) and [Partial Offers](PARTIAL-OFFERS.md).
 
 ## What is implemented
 
@@ -24,10 +24,10 @@ Example request (use valid IDs from `GET /api/v1/subjects/` and a future date):
 
 ```json
 {
-  "title": "Vertretung Dienstagvormittag",
-  "note": "Klassenzimmer vor Ort",
+  "title": "Tuesday Morning Substitute Assignment",
+  "note": "Classroom on site",
   "units": [
-    {"date":"2099-12-01","grade_level":"3a","subject_id":1,"start_time":"08:00","end_time":"08:45","note":"Mathematik"},
+    {"date":"2099-12-01","grade_level":"3a","subject_id":1,"start_time":"08:00","end_time":"08:45","note":"Mathematics"},
     {"date":"2099-12-01","grade_level":"3a","subject_id":1,"start_time":"09:00","end_time":"09:45"},
     {"date":"2099-12-01","grade_level":"4b","subject_id":1,"start_time":"10:15","end_time":"11:00"}
   ]
@@ -46,7 +46,7 @@ Example request (use valid IDs from `GET /api/v1/subjects/` and a future date):
 
 **Back up `backend/edusub.db` with the backend stopped** before pulling and restarting; the additive migration runs at backend startup. It preserves existing single requests and applications, and it never guesses missing legacy lesson times. Do not apply this directly to production without a tested backup/restore procedure.
 
-Tests cover authorization, school isolation, invalid lesson times/overlaps, atomic creation, closing, and migration repeatability. They have not been executed in the user's environment yet.
+Tests cover authorization, school isolation, invalid lesson times/overlaps, atomic creation, closing, and migration repeatability. This statement reflects the original phase documentation, not the final submission test results. See the root README for the latest reported verification.
 
 ## Next phase
 

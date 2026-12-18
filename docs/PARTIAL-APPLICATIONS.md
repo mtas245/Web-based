@@ -1,4 +1,4 @@
-# EduSub v2 — Teilbewerbungen auf Unterrichtsgruppen (Phase 2)
+# EduSub v2 — Partial Applications to Teaching Groups (Phase 2)
 
 This increment adds a persistent, teacher-initiated subset application workflow.
 It **does not** approve, offer or fill any lesson.

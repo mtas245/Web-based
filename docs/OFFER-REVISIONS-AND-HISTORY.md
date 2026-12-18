@@ -1,80 +1,47 @@
-# EduSub v2 – Erneute Teilangebote und nachvollziehbare Versionen
+# EduSub v2 — Reissued Partial Offers and Version History
 
-## Ziel und Verhalten
+## Purpose and behavior
 
-Nach einer Ablehnung (`declined`) oder der Rücknahme eines offenen
-Angebots (`cancelled`) kann die Schuladministration für **dieselbe
-Teilbewerbung** ein neues Angebot mit einer beliebigen, noch offenen
-Teilmenge der ursprünglich beworbenen Lektionen erstellen.
+After a teacher declines an offer (`declined`) or a school withdraws an outstanding offer (`cancelled`), the school administrator can issue another offer for the **same group application**, selecting any eligible, still-open subset of the lessons in the original application.
 
-- Angenommene (`accepted`) und aktuell offene (`offered`) Angebote
-  dürfen **nicht** überschrieben oder erneut angeboten werden.
-- Die aktuelle `GroupOffer`-Zeile behält ihre ID; ihre Angebotsversion
-  wird bei jedem neuen Angebot um eins erhöht.
-- Der vollständige letzte Zustand jeder abgeschlossenen Version wird
-  vor der neuen Angebotserstellung in `GroupOfferHistory` gespeichert:
-  Versionsnummer, Entscheid/Status, Bearbeiter, Nachricht, angebotene
-  Unit-IDs und Datumsfelder.
-- Alte Historieneinträge werden nicht verändert. Sowohl Lehrpersonen als
-  auch der zuständige Schuladministrator sehen die früheren Versionen,
-  ihre Entscheidungen und die Anzahl der angebotenen Lektionen.
-- Nur gültige, zukünftige und noch offene Lektionen aus der ursprünglichen
-  Teilbewerbung dürfen angeboten werden. Qualifikations- und
-  Überschneidungsprüfungen bei der endgültigen Annahme bleiben aktiv.
+- Already accepted (`accepted`) and currently outstanding (`offered`) offers cannot be overwritten or reissued.
+- The existing `GroupOffer` row retains its ID. Its version increases for each new offer.
+- Before a reissue, the final state of the previous version is saved in `GroupOfferHistory`: version number, decision/status, actor, message, offered lesson IDs and timestamps.
+- Historical entries remain unchanged. The teacher and responsible school administrator can inspect earlier versions, decisions and numbers of offered lessons.
+- Only valid, future, open lessons from the original partial application are eligible. Qualification and timetable-overlap checks remain active at acceptance.
 
-## Schutz vor veralteten Antworten
+## Protection against stale responses
 
-Weil die Angebots-ID bei einer neuen Version gleich bleibt, senden aktuelle
-Frontends beim Annehmen und Ablehnen `expected_version` im JSON-Body:
+Because the offer ID remains unchanged, the current frontend sends `expected_version` when accepting or declining:
 
 ```json
 {"expected_version": 2}
 ```
 
-Wenn die Version zwischenzeitlich geändert wurde, liefert der Server
-`409 Conflict`; der Benutzer muss aktualisieren. Für alte Clients
-bleiben Antworten ohne Versionsangabe **nur bei Version 1** erlaubt;
-ab Version 2 ist die Versionsangabe verpflichtend.
+If the version has changed, the server responds with `409 Conflict`; the user must refresh. Legacy clients may omit the version **only for version 1**. From version 2 onward, it is required.
 
-## Datenbankmigration
+## Database migration
 
-Die Migration `2026_11_group_offer_history_v1` ergänzt die bestehende
-`groupoffer`-Tabelle **additiv** um eine `version`-Spalte mit
-Standardwert 1 und erstellt `groupofferhistory` für alte Runden.
-Bestehende Angebote, Platzierungen und alte Einzelanfragen bleiben
-erhalten. Keine bisherige Angebots-ID wird neu zugeteilt.
+Migration `2026_11_group_offer_history_v1` additively adds a `version` column (default 1) to `groupoffer` and creates `groupofferhistory`. Existing offers, placements and legacy individual requests are preserved, including their IDs.
 
-**Vor dem ersten Backendstart nach dem Pull**: Backend stoppen und
-SQLite-Datei mit dem bereits verwendeten Backup-Ablauf sichern.
-Der Migrationsschritt läuft beim FastAPI-Start und ist wiederholbar.
+Before the first backend startup with the migration, stop the service and back up SQLite. The migration runs during startup and is repeatable.
 
-## Grenzen
+## Limitations and later developments
 
-- Eine Rücknahme oder Ablehnung kann jetzt zu einem neuen Teilangebot
-  führen, aber die ursprüngliche Teilbewerbung wird nicht erweitert.
-- Ein angenommenes Angebot kann weiterhin **nicht storniert** werden.
-  Dafür entwickeln wir einen eigenen begründeten, revisionssicheren
-  Prozess mit separatem Status und bestätigten Zuteilungen.
-- Die Historie erfasst abgeschlossene vorherige Angebotsversionen und
-  den aktuellen Angebotszustand, nicht jede einzelne Seitenansicht.
-- Bereits bestehende Zusagen dürfen durch neue Angebote nicht verändert
-  werden.
+- Reissuing an offer cannot expand the originally selected lessons.
+- **Historical note:** At the time this increment was introduced, cancellation of an accepted offer was not supported. A separate reasoned and auditable process was subsequently implemented; see [Confirmed Assignment Cancellation](ACCEPTED-ASSIGNMENT-CANCELLATION.md).
+- History contains completed previous versions and the current offer state, not each page view.
+- Reissued offers must not modify already confirmed placements.
 
-## Tests und Browserverifikation
+## Tests and browser scenario
+
+From the repository root:
 
 ```powershell
-cd C:\Users\Kirta\Web-based
-git pull --ff-only origin feature/edusub-v2-security-foundation
-cd backend
-.\.venv\Scripts\python.exe -m pytest -q
-cd ..\frontend
-npm test
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+cd frontend
+npm test -- --run
 npm run build
 ```
 
-Browser: Eine Schuladministration bietet eine Lektion an. Die Lehrperson
-lehnt ab. Die Schuladministration erstellt für dieselbe Bewerbung ein
-erneutes Angebot einer anderen ursprünglich ausgewählten Lektion.
-Nach Aktualisierung sieht die Lehrperson Version 2 und die frühere
-Ablehnung in der Historie. Die Lehrperson kann Version 2 annehmen.
-Bei bereits angenommener Version darf kein erneutes Angebot möglich sein.
+Manual scenario: the school offers one lesson; the teacher declines. The school then reissues another originally selected eligible lesson for the same application. On refresh, the teacher should see version 2 and the earlier decline, and may accept version 2. Reissuing an accepted offer must be rejected.
