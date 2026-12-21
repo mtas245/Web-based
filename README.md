@@ -6,7 +6,7 @@
 
 EduSub helps participating schools coordinate substitute teaching. School administrators publish vacancies and groups of lessons; qualified substitute teachers apply for suitable work, and schools make explicit offers. A platform administrator manages qualification verification. This is a **coursework demonstration**, not a production-ready service for real educational or personal data.
 
-**Source control:** EduSub v2 was integrated into the [group repository](https://github.com/uAhmet1907/Web-based) through [pull request #2](https://github.com/uAhmet1907/Web-based/pull/2), merged on 18 December 2026. Development took place in the [mtas245 fork](https://github.com/mtas245/Web-based); subsequent documentation refinements are maintained separately.
+**Source control:** EduSub was integrated into the [group repository](https://github.com/uAhmet1907/Web-based) through [pull request #2](https://github.com/uAhmet1907/Web-based/pull/2), merged on 18 December 2026. Development took place in the [mtas245 fork](https://github.com/mtas245/Web-based); subsequent documentation refinements are maintained separately.
 
 ## Current scope and user roles
 
