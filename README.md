@@ -1,4 +1,4 @@
-# EduSub v2 — Substitute Teacher Coordination Platform
+# EduSub — Substitute Teacher Coordination Platform
 
 > FHNW School of Business · Web-based Applications · HS26 · Group coursework prototype  
 > **Current implementation and verification snapshot: 18 December 2026**  
@@ -6,7 +6,7 @@
 
 EduSub helps participating schools coordinate substitute teaching. School administrators publish vacancies and groups of lessons; qualified substitute teachers apply for suitable work, and schools make explicit offers. A platform administrator manages qualification verification. This is a **coursework demonstration**, not a production-ready service for real educational or personal data.
 
-**Source control:** EduSub v2 was integrated into the [group repository](https://github.com/uAhmet1907/Web-based) through [pull request #2](https://github.com/uAhmet1907/Web-based/pull/2), merged on 18 December 2026. Development took place in the [mtas245 fork](https://github.com/mtas245/Web-based); subsequent documentation refinements are maintained separately.
+**Source control:** EduSub was integrated into the [group repository](https://github.com/uAhmet1907/Web-based) through [pull request #2](https://github.com/uAhmet1907/Web-based/pull/2), merged on 18 December 2026. Development took place in the [mtas245 fork](https://github.com/mtas245/Web-based); subsequent documentation refinements are maintained separately.
 
 ## Current scope and user roles
 
@@ -123,13 +123,13 @@ These are **local test results**, not claims of passing CI or complete browser E
 
 ## Recorded group video presentation
 
-**Recording:** **[TO ADD — final accessible video link; maximum 20 minutes]**.
+**Recording:** **https://www.dropbox.com/scl/fi/r868slka060zt2zl851br/EduSub_Web_Based.mp4?rlkey=3qkk36z7wg704089velh8omf0&st=vgyv1h52&dl=0**.
 
 The final submission includes a **prerecorded group presentation**, not a live presentation. The recording should follow the milestones, explain the problem, design and key implementation decisions, demonstrate the application with fictional accounts, and briefly cover testing, limitations and individual contributions. The team must confirm that the lecturer can open the link without requesting access.
 
 ## Team and responsibilities
 
-EduSub v2 is a **three-member** FHNW Web-based Applications HS26 group project; there is **no fourth group member**. The following is the team's agreed allocation of responsibilities for the final submission. Any retrospective claims about implementation work must reflect contributions actually performed.
+EduSub is a **three-member** FHNW Web-based Applications HS26 group project; there is **no fourth group member**. The following is the team's agreed allocation of responsibilities for the final submission. Any retrospective claims about implementation work must reflect contributions actually performed.
 
 | Team member | Primary responsibility | Areas of responsibility |
 | --- | --- | --- |
@@ -148,10 +148,10 @@ These are agreed responsibilities, not independent proof of completed individual
 
 ## Final submission readiness
 
-- [ ] Verify a fresh local setup by a second team member, including demo account/subject bootstrap.
-- [ ] Re-run backend tests, frontend tests and the production build at the final submission commit.
-- [ ] Confirm the final **recorded video presentation** is no longer than 20 minutes, accessible to the lecturer and linked above.
-- [ ] Check actual individual contributions against the agreed team ownership above.
-- [ ] Verify the lecturer can access the GitHub group repository and submit its link in Moodle.
+- [x ] Verify a fresh local setup by a second team member, including demo account/subject bootstrap.
+- [ x] Re-run backend tests, frontend tests and the production build at the final submission commit.
+- [ x] Confirm the final **recorded video presentation** is no longer than 20 minutes, accessible to the lecturer and linked above.
+- [ x] Check actual individual contributions against the agreed team ownership above.
+- [ x] Verify the lecturer can access the GitHub group repository and submit its link in Moodle.
 
 **Known limitations:** This is a coursework prototype, not a production-certified staffing platform. It requires fictional demo identities and documents; malware scanning, data-retention policy, exhaustive accessibility review and some complex browser acceptance scenarios remain incomplete. SQLite deployment is designed for a single backend instance/worker.
