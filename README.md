@@ -123,7 +123,7 @@ These are **local test results**, not claims of passing CI or complete browser E
 
 ## Recorded group video presentation
 
-**Recording:** **[TO ADD — final accessible video link; maximum 20 minutes]**.
+**Recording:** **https://www.dropbox.com/scl/fi/r868slka060zt2zl851br/EduSub_Web_Based.mp4?rlkey=3qkk36z7wg704089velh8omf0&st=vgyv1h52&dl=0**.
 
 The final submission includes a **prerecorded group presentation**, not a live presentation. The recording should follow the milestones, explain the problem, design and key implementation decisions, demonstrate the application with fictional accounts, and briefly cover testing, limitations and individual contributions. The team must confirm that the lecturer can open the link without requesting access.
 
