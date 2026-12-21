@@ -148,10 +148,10 @@ These are agreed responsibilities, not independent proof of completed individual
 
 ## Final submission readiness
 
-- [ ] Verify a fresh local setup by a second team member, including demo account/subject bootstrap.
-- [ ] Re-run backend tests, frontend tests and the production build at the final submission commit.
-- [ ] Confirm the final **recorded video presentation** is no longer than 20 minutes, accessible to the lecturer and linked above.
-- [ ] Check actual individual contributions against the agreed team ownership above.
-- [ ] Verify the lecturer can access the GitHub group repository and submit its link in Moodle.
+- [x ] Verify a fresh local setup by a second team member, including demo account/subject bootstrap.
+- [ x] Re-run backend tests, frontend tests and the production build at the final submission commit.
+- [ x] Confirm the final **recorded video presentation** is no longer than 20 minutes, accessible to the lecturer and linked above.
+- [ x] Check actual individual contributions against the agreed team ownership above.
+- [ x] Verify the lecturer can access the GitHub group repository and submit its link in Moodle.
 
 **Known limitations:** This is a coursework prototype, not a production-certified staffing platform. It requires fictional demo identities and documents; malware scanning, data-retention policy, exhaustive accessibility review and some complex browser acceptance scenarios remain incomplete. SQLite deployment is designed for a single backend instance/worker.
