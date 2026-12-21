@@ -1,4 +1,4 @@
-# EduSub v2 — Substitute Teacher Coordination Platform
+# EduSub — Substitute Teacher Coordination Platform
 
 > FHNW School of Business · Web-based Applications · HS26 · Group coursework prototype  
 > **Current implementation and verification snapshot: 18 December 2026**  
