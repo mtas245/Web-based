@@ -129,7 +129,7 @@ The final submission includes a **prerecorded group presentation**, not a live p
 
 ## Team and responsibilities
 
-EduSub v2 is a **three-member** FHNW Web-based Applications HS26 group project; there is **no fourth group member**. The following is the team's agreed allocation of responsibilities for the final submission. Any retrospective claims about implementation work must reflect contributions actually performed.
+EduSub is a **three-member** FHNW Web-based Applications HS26 group project; there is **no fourth group member**. The following is the team's agreed allocation of responsibilities for the final submission. Any retrospective claims about implementation work must reflect contributions actually performed.
 
 | Team member | Primary responsibility | Areas of responsibility |
 | --- | --- | --- |
